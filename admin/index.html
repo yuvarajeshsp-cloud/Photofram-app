@@ -29,6 +29,16 @@
           </div>
         </div>
 
+        <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button type="button" role="tab" class="admin-tabs__tab" id="tab-shop" aria-controls="panel-shop" aria-selected="false" data-tab="shop">Shop &amp; brand</button>
+          <button type="button" role="tab" class="admin-tabs__tab" id="tab-frames" aria-controls="panel-frames" aria-selected="false" data-tab="frames">Frames</button>
+          <button type="button" role="tab" class="admin-tabs__tab" id="tab-offers" aria-controls="panel-offers" aria-selected="false" data-tab="offers">Offers &amp; referrals</button>
+          <button type="button" role="tab" class="admin-tabs__tab" id="tab-reviews" aria-controls="panel-reviews" aria-selected="false" data-tab="reviews">Reviews <span class="admin-tabs__badge" id="tab-badge-reviews" hidden></span></button>
+          <button type="button" role="tab" class="admin-tabs__tab" id="tab-home" aria-controls="panel-home" aria-selected="false" data-tab="home">Home page</button>
+          <button type="button" role="tab" class="admin-tabs__tab" id="tab-faqs" aria-controls="panel-faqs" aria-selected="false" data-tab="faqs">FAQs</button>
+        </nav>
+
+        <div class="admin-panel" role="tabpanel" id="panel-shop" aria-labelledby="tab-shop" hidden>
         <section class="admin-card">
           <h2>Brand &amp; shop details</h2>
           <p>Name, logo, colours, WhatsApp number and shipping rules used across the site.</p>
@@ -87,7 +97,8 @@
             </div>
           </form>
         </section>
-
+        </div>
+        <div class="admin-panel" role="tabpanel" id="panel-frames" aria-labelledby="tab-frames" hidden>
         <section class="admin-card">
           <h2>Frame templates</h2>
           <p>The layouts customers personalise. Until you add one here, the site shows its built-in starter layouts; “Copy a starter” brings one in so you can change its prices and sizes.</p>
@@ -109,30 +120,8 @@
             <div class="admin-actions"><button class="btn btn--primary" type="submit">Save finishes</button></div>
           </form>
         </section>
-
-        <section class="admin-card">
-          <h2>Reviews <span id="review-waiting" style="font-size:0.85rem;color:#a3141f;font-weight:600"></span></h2>
-          <p>Customers write reviews on the site (Reviews page); they wait here until you approve them. You can also add one yourself. Approved reviews show on the home page and the Reviews page.</p>
-          <form id="review-form" class="admin-grid">
-            <label class="admin-field">Name <input name="name" required /></label>
-            <label class="admin-field">Rating (1–5) <input name="rating" type="number" min="1" max="5" value="5" required /></label>
-            <label class="admin-field admin-field--wide">Review <input name="text" required /></label>
-            <div class="admin-field--wide admin-actions"><button class="btn btn--ghost btn--sm" type="submit">Add review</button></div>
-          </form>
-          <div id="review-list" style="margin-top:8px"></div>
-        </section>
-
-        <section class="admin-card">
-          <h2>FAQs</h2>
-          <p>Shown on the FAQs page, in this order.</p>
-          <form id="faq-form" class="admin-grid">
-            <label class="admin-field admin-field--wide">Question <input name="q" required /></label>
-            <label class="admin-field admin-field--wide">Answer <textarea name="a" required style="font-family:inherit;font-size:0.95rem"></textarea></label>
-            <div class="admin-field--wide admin-actions"><button class="btn btn--ghost btn--sm" type="submit">Add FAQ</button></div>
-          </form>
-          <div id="faq-list" style="margin-top:8px"></div>
-        </section>
-
+        </div>
+        <div class="admin-panel" role="tabpanel" id="panel-offers" aria-labelledby="tab-offers" hidden>
         <section class="admin-card">
           <h2>Offers &amp; coupons</h2>
           <p>Festival and sale offers. Customers enter the code on the design page and see the new price; it goes in their WhatsApp order. Tick "Show as banner" to put an offer at the top of the home page while it runs.</p>
@@ -159,7 +148,21 @@
           <h3 style="margin-top:20px">People who referred friends</h3>
           <div id="referrer-list" style="overflow-x:auto"></div>
         </section>
-
+        </div>
+        <div class="admin-panel" role="tabpanel" id="panel-reviews" aria-labelledby="tab-reviews" hidden>
+        <section class="admin-card">
+          <h2>Reviews <span id="review-waiting" style="font-size:0.85rem;color:#a3141f;font-weight:600"></span></h2>
+          <p>Customers write reviews on the site (Reviews page); they wait here until you approve them. You can also add one yourself. Approved reviews show on the home page and the Reviews page.</p>
+          <form id="review-form" class="admin-grid">
+            <label class="admin-field">Name <input name="name" required /></label>
+            <label class="admin-field">Rating (1–5) <input name="rating" type="number" min="1" max="5" value="5" required /></label>
+            <label class="admin-field admin-field--wide">Review <input name="text" required /></label>
+            <div class="admin-field--wide admin-actions"><button class="btn btn--ghost btn--sm" type="submit">Add review</button></div>
+          </form>
+          <div id="review-list" style="margin-top:8px"></div>
+        </section>
+        </div>
+        <div class="admin-panel" role="tabpanel" id="panel-home" aria-labelledby="tab-home" hidden>
         <section class="admin-card">
           <h2>Quality &amp; craftsmanship</h2>
           <p>The standards section on the home page. Add a photo to any point (for example the MDF backing, the mounting hardware or a packed box); a point without a photo shows a simple icon.</p>
@@ -173,6 +176,19 @@
             </div>
           </form>
         </section>
+        </div>
+        <div class="admin-panel" role="tabpanel" id="panel-faqs" aria-labelledby="tab-faqs" hidden>
+        <section class="admin-card">
+          <h2>FAQs</h2>
+          <p>Shown on the FAQs page, in this order.</p>
+          <form id="faq-form" class="admin-grid">
+            <label class="admin-field admin-field--wide">Question <input name="q" required /></label>
+            <label class="admin-field admin-field--wide">Answer <textarea name="a" required style="font-family:inherit;font-size:0.95rem"></textarea></label>
+            <div class="admin-field--wide admin-actions"><button class="btn btn--ghost btn--sm" type="submit">Add FAQ</button></div>
+          </form>
+          <div id="faq-list" style="margin-top:8px"></div>
+        </section>
+        </div>
       </div>
     </div>
 

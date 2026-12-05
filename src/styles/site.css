@@ -634,3 +634,13 @@ html:active-view-transition-type(slide-back)::view-transition-new(root) { animat
 .pfc__deal button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 500; text-decoration: underline; cursor: pointer; }
 .pfc__deal.is-pending { background: var(--warn-bg); color: var(--warn-ink); }
 .pfc__was { text-decoration: line-through; color: var(--muted); font-weight: 500; font-size: 0.85em; margin-right: 6px; }
+
+/* Admin: one section at a time, chosen from a sticky tab bar */
+.admin-tabs { position: sticky; top: 0; z-index: 20; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 6px; margin: 0 0 16px; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 14px; }
+.admin-tabs::-webkit-scrollbar { display: none; }
+.admin-tabs__tab { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-weight: 600; font-size: 0.92rem; padding: 9px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap; min-height: 40px; }
+.admin-tabs__tab:hover { color: var(--ink); background: var(--surface-2); }
+.admin-tabs__tab[aria-selected='true'] { background: var(--ink); color: #fff; }
+.admin-tabs__badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.75rem; display: inline-grid; place-items: center; }
+.admin-tabs__tab[aria-selected='true'] .admin-tabs__badge { background: #fff; color: var(--accent); }
+.admin-panel[hidden] { display: none; }

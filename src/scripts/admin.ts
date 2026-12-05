@@ -401,6 +401,9 @@ function renderItems() {
   }
   const waitingCount = items.filter((i) => i.kind === 'review' && (i.data as any).source === 'customer' && i.hidden).length;
   $('#review-waiting').textContent = waitingCount ? `${waitingCount} waiting for approval` : '';
+  const badge = $('#tab-badge-reviews');
+  badge.textContent = String(waitingCount);
+  badge.hidden = !waitingCount;
 }
 
 async function addItem(kind: 'review' | 'faq', data: Record<string, unknown>) {
@@ -752,3 +755,35 @@ refForm.addEventListener('submit', async (e) => {
     fail(err);
   }
 });
+
+// ---------- sections (tabs) ----------
+// One section at a time instead of one long page; the open section is kept
+// in the address (#offers) so a reload or a shared link opens it again.
+
+const tabs = [...document.querySelectorAll<HTMLButtonElement>('.admin-tabs__tab')];
+
+function openTab(name: string, focus = false) {
+  const tab = tabs.find((t) => t.dataset.tab === name) ?? tabs[0];
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
+  }
+  if (focus) tab.focus();
+  tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (location.hash !== `#${tab.dataset.tab}`) history.replaceState(null, '', `#${tab.dataset.tab}`);
+}
+
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => {
+    openTab(t.dataset.tab!);
+    window.scrollTo({ top: 0 });
+  });
+  t.addEventListener('keydown', (e) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (step) openTab(tabs[(i + step + tabs.length) % tabs.length].dataset.tab!, true);
+  });
+});
+window.addEventListener('hashchange', () => openTab(location.hash.slice(1)));
+openTab(location.hash.slice(1));
