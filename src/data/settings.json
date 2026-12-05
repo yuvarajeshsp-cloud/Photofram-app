@@ -93,5 +93,14 @@
       }
     ]
   },
-  "unavailable_finishes": []
+  "unavailable_finishes": [],
+  "offers": [],
+  "referral": {
+    "enabled": false,
+    "friend_kind": "percent",
+    "friend_amount": 10,
+    "min_order": 0,
+    "max_discount": 200,
+    "reward_text": "₹100 off your next frame"
+  }
 }

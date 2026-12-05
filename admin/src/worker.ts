@@ -82,6 +82,13 @@ async function api(request: Request, env: Env, path: string, email: string): Pro
     });
   }
 
+  if (resource === 'referrals' && method === 'GET' && id === undefined) {
+    const r = await env.DB.prepare(
+      `SELECT code, name, phone, uses, created_at, last_used_at FROM referrers ORDER BY uses DESC, created_at DESC LIMIT 500`,
+    ).all();
+    return json(200, { referrers: r.results });
+  }
+
   if (resource === 'settings' && method === 'PUT') {
     const data = await readJson(request);
     if (!isObject(data) || typeof data.brand_name !== 'string' || !data.brand_name.trim()) {

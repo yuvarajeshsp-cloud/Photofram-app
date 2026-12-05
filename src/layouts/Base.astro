@@ -4,6 +4,8 @@ import '../styles/site.css';
 import ConsentBanner from '@rajesh-hub/web-growth/components/ConsentBanner.astro';
 import WhatsAppFloat from '@rajesh-hub/web-growth/components/WhatsAppFloat.astro';
 import { site } from '../config/site';
+import { content } from '../lib/content';
+import { referralRule, type ReferralSettings } from '../lib/offers';
 import LookSwitch from '../components/LookSwitch.astro';
 import { WALLS, WALL_STORAGE_KEY } from '../lib/templates';
 
@@ -30,6 +32,7 @@ const nav = [
   { href: '/faqs', label: 'FAQs' },
   { href: '/contact', label: 'Contact' },
 ];
+const referralOn = !!referralRule(content.settings.referral as Partial<ReferralSettings>, '', '');
 const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, dado: w.dado })));
 ---
 
@@ -86,6 +89,13 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
         let look = '';
         try {
           const q = new URLSearchParams(location.search);
+          // Refer-a-friend link: remember the code; the page script checks it.
+          const ref = (q.get('ref') || '').trim().toUpperCase();
+          if (/^[A-Z0-9-]{4,20}$/.test(ref)) {
+            localStorage.setItem('pf-ref-code', ref);
+            q.delete('ref');
+            history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+          }
           look = norm((q.get('look') || q.get('for') || '').toLowerCase());
           if (look) {
             localStorage.setItem('pf-look', look);
@@ -174,6 +184,8 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
               <li><a href="/how-it-works">How it works</a></li>
               <li><a href="/corporate">Corporate &amp; bulk gifts</a></li>
               <li><a href="/faqs">FAQs</a></li>
+              <li><a href="/reviews">Reviews</a></li>
+              {referralOn && <li><a href="/refer">Refer a friend</a></li>}
               <li><a href="/contact">Contact</a></li>
             </ul>
           </div>
@@ -228,6 +240,39 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
         }),
       );
       syncLook();
+
+      // Referred visitor: check the code once, keep the friend discount for the
+      // design page, and say so in a small note.
+      (async () => {
+        let code = '';
+        try { code = localStorage.getItem('pf-ref-code') || ''; } catch {}
+        if (!code) return;
+        try {
+          const res = await fetch(`/api/referrals?code=${encodeURIComponent(code)}`);
+          localStorage.removeItem('pf-ref-code');
+          if (!res.ok) return;
+          const { rule } = await res.json();
+          if (!rule) return;
+          localStorage.setItem('pf-ref', JSON.stringify({ rule, at: Date.now() }));
+          const toast = document.createElement('div');
+          toast.className = 'ref-toast';
+          toast.setAttribute('role', 'status');
+          const off = rule.kind === 'percent' ? `${rule.amount}% off` : `₹${rule.amount} off`;
+          // Built from text nodes: the referrer's name comes from a customer.
+          const text = document.createElement('span');
+          const strong = document.createElement('b');
+          strong.textContent = off;
+          text.append(`${rule.label}: `, strong, ' your first frame, applied when you order.');
+          const close = document.createElement('button');
+          close.type = 'button';
+          close.setAttribute('aria-label', 'Close');
+          close.textContent = '✕';
+          close.addEventListener('click', () => toast.remove());
+          toast.append(text, close);
+          document.body.append(toast);
+          setTimeout(() => toast.remove(), 9000);
+        } catch {}
+      })();
 
       // Close the phone menu after choosing a link, and keep its panel under the header.
       const menu = document.querySelector<HTMLDetailsElement>('.menu');

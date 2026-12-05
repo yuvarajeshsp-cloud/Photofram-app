@@ -21,7 +21,7 @@ export type Settings = typeof localSettings;
 export type Content = {
   settings: Settings;
   templates: FrameTemplate[];
-  reviews: { name: string; rating: number; text: string }[];
+  reviews: { name: string; rating: number; text: string; photo?: string; layout?: string }[];
   faqs: { q: string; a: string }[];
 };
 
@@ -66,6 +66,8 @@ export async function readContent(db: D1Like): Promise<Content> {
       colors: { ...localSettings.colors, ...saved.colors },
       colors_blush: { ...localSettings.colors_blush, ...saved.colors_blush },
       // The quality section is replaced as a whole once the owner saves it.
+      referral: { ...localSettings.referral, ...saved.referral },
+      offers: Array.isArray(saved.offers) ? saved.offers : localSettings.offers,
       quality: saved.quality && Array.isArray(saved.quality.items) ? { ...localSettings.quality, ...saved.quality } : localSettings.quality,
       address: { ...localSettings.address, ...saved.address },
       shipping: { ...localSettings.shipping, ...saved.shipping },
@@ -73,7 +75,8 @@ export async function readContent(db: D1Like): Promise<Content> {
     // Until templates are added in admin, the built-in set stays live.
     templates: templates.length ? templates : local.templates,
     // Only reviews the owner entered in admin; never sample testimonials.
-    reviews: items.filter((x) => x.kind === 'review').map(({ name, rating, text }) => ({ name, rating, text })),
+    // Only approved reviews (shown in admin); customers' new reviews wait hidden.
+    reviews: items.filter((x) => x.kind === 'review').map(({ name, rating, text, photo, layout }) => ({ name, rating, text, photo, layout })),
     faqs: faqs.length ? faqs : local.faqs,
   };
 }

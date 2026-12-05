@@ -1,0 +1,83 @@
+---
+// Refer a friend: the customer gets a personal link to share. Their friend's
+// discount is applied automatically on the design page; the owner gives the
+// referrer their reward after the friend's order is paid.
+import Base from '../layouts/Base.astro';
+import { content } from '../lib/content';
+import { site } from '../config/site';
+import { describeRule, referralRule, type ReferralSettings } from '../lib/offers';
+
+const referral = content.settings.referral as Partial<ReferralSettings>;
+const rule = referralRule(referral, '', '');
+if (!rule) return new Response(null, { status: 404 });
+const friendGets = describeRule(rule);
+---
+
+<Base title="Refer a friend" description={`Share ${site.name} with a friend: they get ${friendGets} on their first frame.`}>
+  <section class="container page-head">
+    <h1>Refer a friend</h1>
+    <p class="section__intro">
+      Your friend gets <strong>{friendGets}</strong> on their first frame.{' '}
+      {referral.reward_text && <>Once their order is paid, you get <strong>{referral.reward_text}</strong>.</>}
+    </p>
+  </section>
+  <section class="container" style="padding-bottom:72px">
+    <div class="rform-wrap">
+      <form class="rform" data-ref-form>
+        <label class="field">Your name <input name="name" maxlength="60" autocomplete="name" required /></label>
+        <label class="field">Your WhatsApp number <input name="phone" inputmode="tel" autocomplete="tel" placeholder="98xxx xxxxx" required /></label>
+        <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+        <p class="rform__msg" role="status" data-ref-msg hidden></p>
+        <button class="btn btn--primary" type="submit">Get my link</button>
+        <p class="sample-note" style="margin:0">We use your number only to send your reward. See our <a href="/policies/privacy">privacy policy</a>.</p>
+      </form>
+      <div class="refbox" data-ref-result hidden>
+        <p class="refbox__label">Your link</p>
+        <p class="refbox__link" data-ref-link></p>
+        <p class="refbox__code">Code <strong data-ref-code></strong></p>
+        <div class="btn-row">
+          <a class="btn btn--whatsapp" data-ref-share target="_blank" rel="noopener">Share on WhatsApp</a>
+          <button type="button" class="btn btn--ghost" data-ref-copy>Copy link</button>
+        </div>
+      </div>
+    </div>
+    <ol class="steps" style="margin-top:48px">
+      <li><h3>Get your link</h3><p>Enter your name and WhatsApp number.</p></li>
+      <li><h3>Share it</h3><p>Send it to friends and family on WhatsApp.</p></li>
+      <li><h3>They save</h3><p>Their discount is applied when they design a frame.</p></li>
+      <li><h3>You get rewarded</h3><p>{referral.reward_text ? `We send you ${referral.reward_text} after their order is paid.` : 'We thank you after their order is paid.'}</p></li>
+    </ol>
+  </section>
+  <script define:vars={{ brand: site.name, friendGets }}>
+    const form = document.querySelector('[data-ref-form]');
+    const msg = document.querySelector('[data-ref-msg]');
+    const box = document.querySelector('[data-ref-result]');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      const btn = form.querySelector('button[type=submit]');
+      btn.disabled = true;
+      msg.hidden = true;
+      try {
+        const res = await fetch('/api/referrals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.code) throw new Error(body.error || 'Could not create your link.');
+        box.querySelector('[data-ref-link]').textContent = body.link;
+        box.querySelector('[data-ref-code]').textContent = body.code;
+        const text = `I designed a photo frame with ${brand} and loved it. Use my link to get ${friendGets} on your first frame: ${body.link}`;
+        box.querySelector('[data-ref-share]').href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        box.querySelector('[data-ref-copy]').onclick = async (ev) => {
+          try { await navigator.clipboard.writeText(body.link); ev.target.textContent = 'Copied'; } catch { ev.target.textContent = body.link; }
+        };
+        box.hidden = false;
+        form.hidden = true;
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = 'rform__msg is-err';
+        msg.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</Base>

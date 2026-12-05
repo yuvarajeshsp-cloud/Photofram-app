@@ -7,6 +7,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { FrameTemplate, PhotoSlot } from '../../lib/templates';
 import { FONT_STACKS, WALLS, formatINR, parseSize, priceFor, slotPath } from '../../lib/templates';
 import { currentWall, isCustomWall, setWall, type WallChoice } from '../../scripts/walls';
+import { describeRule, discountFor, type DiscountRule } from '../../lib/offers';
 
 const ArDialog = lazy(() => import('../ar/ArDialog'));
 
@@ -67,7 +68,42 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
   }, []);
 
   const finish = t.finishes.find((f) => f.id === finishId) ?? t.finishes[0];
-  const price = priceFor(t, size, finish?.id ?? '') ?? 0;
+  const subtotal = priceFor(t, size, finish?.id ?? '') ?? 0;
+
+  // Discounts: a coupon the customer types, or the friend discount from a
+  // refer-a-friend link (kept on this device). One at a time; a coupon wins.
+  const [coupon, setCoupon] = useState<DiscountRule | null>(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponMsg, setCouponMsg] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [referral, setReferral] = useState<DiscountRule | null>(null);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('pf-ref') || 'null');
+      // Referral discounts last 30 days from the link being opened.
+      if (saved?.rule && Date.now() - (saved.at ?? 0) < 30 * 864e5) setReferral(saved.rule);
+    } catch {}
+  }, []);
+  const deal = coupon ?? referral;
+  const discount = discountFor(deal, subtotal);
+  const price = subtotal - discount;
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setChecking(true);
+    setCouponMsg('');
+    try {
+      const res = await fetch('/api/coupon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.rule) throw new Error(body.error || 'That code is not valid right now.');
+      setCoupon(body.rule);
+      setCouponInput('');
+    } catch (err) {
+      setCouponMsg(err instanceof Error ? err.message : 'That code is not valid right now.');
+    } finally {
+      setChecking(false);
+    }
+  };
   const filled = t.slots.filter((s) => slots[s.id]).length;
   const ready = filled === t.slots.length;
   const shipText = price > shipping.free_above ? 'Free shipping' : `+ ₹${shipping.flat_fee} shipping`;
@@ -295,7 +331,13 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
       `Size: ${size}`,
       `Finish: ${finish?.label}`,
       ...t.texts.map((txt) => `${txt.label}: ${texts[txt.id]?.trim() || '—'}`),
-      `Price: ${formatINR(price)} (${shipText})`,
+      ...(discount > 0 && deal
+        ? [
+            `Price: ${formatINR(subtotal)}`,
+            coupon ? `Coupon ${deal.code}: −${formatINR(discount)}` : `${deal.label} (code ${deal.code}): −${formatINR(discount)}`,
+            `Total: ${formatINR(price)} (${shipText})`,
+          ]
+        : [`Price: ${formatINR(price)} (${shipText})`]),
       '',
       `I'm sharing my design preview and will attach my ${t.slots.length} original photo${t.slots.length > 1 ? 's' : ''} here.`,
     ].join('\n');
@@ -314,6 +356,10 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     try {
       const blob = await new Promise<Blob | null>((res) => renderTo(EXPORT_LONG_SIDE).toBlob(res, 'image/jpeg', 0.92));
       const message = orderMessage();
+      // Let the owner see how many orders each referral link started.
+      if (!coupon && referral && discount > 0) {
+        fetch('/api/referral-use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: referral.code }), keepalive: true }).catch(() => {});
+      }
       const waUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
       if (blob) {
         const file = new File([blob], `${t.slug}-preview.jpg`, { type: 'image/jpeg' });
@@ -594,9 +640,50 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
           </div>
         </fieldset>
 
+        <fieldset className="pfc__group">
+          <legend>Offer code</legend>
+          {deal && (
+            <div className={`pfc__deal${discount > 0 ? '' : ' is-pending'}`} role="status">
+              <span>
+                {coupon ? `${deal.code}: ` : `${deal.label}: `}
+                {discount > 0 ? `−${formatINR(discount)}` : `${describeRule(deal)}. Add ${formatINR(Math.max(0, deal.min_order - subtotal))} more to use it.`}
+              </span>
+              {coupon && (
+                <button type="button" onClick={() => setCoupon(null)}>
+                  Remove
+                </button>
+              )}
+            </div>
+          )}
+          {!coupon && (
+            <form
+              className="pfc__coupon"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void applyCoupon();
+              }}
+            >
+              <label className="field" style={{ flex: 1 }}>
+                <span className="sr-only">Coupon code</span>
+                <input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value)}
+                  placeholder={referral ? 'Have a coupon instead?' : 'Have a coupon code?'}
+                  autoCapitalize="characters"
+                  maxLength={40}
+                />
+              </label>
+              <button type="submit" className="btn btn--ghost" disabled={checking || !couponInput.trim()}>
+                {checking ? 'Checking…' : 'Apply'}
+              </button>
+            </form>
+          )}
+          {couponMsg && <p className="pfc__note" style={{ color: '#a3141f' }}>{couponMsg}</p>}
+        </fieldset>
+
         <div className="pfc__order">
           <div className="pfc__price">
-            <strong>{formatINR(price)}</strong>
+            <strong>{discount > 0 && <span className="pfc__was">{formatINR(subtotal)}</span>}{formatINR(price)}</strong>
             <span>{shipText}</span>
           </div>
           <button type="button" className={`btn ${ready ? 'btn--whatsapp' : 'btn--primary'}`} disabled={ordering || noneAvailable} onClick={order}>
@@ -617,7 +704,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
 
       <div className="pfc__bar">
         <div>
-          <strong>{formatINR(price)}</strong>
+          <strong>{discount > 0 && <span className="pfc__was">{formatINR(subtotal)}</span>}{formatINR(price)}</strong>
           <span>{size} · {finish?.label}</span>
         </div>
         <button type="button" className={`btn ${ready ? 'btn--whatsapp' : 'btn--primary'}`} disabled={ordering || noneAvailable} onClick={order}>

@@ -1,0 +1,23 @@
+---
+// Approved customer reviews as cards (photo when the customer added one).
+import { content } from '../lib/content';
+
+interface Props {
+  limit?: number;
+}
+const reviews = content.reviews.slice(0, Astro.props.limit ?? 999);
+const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>';
+---
+
+<div class="rcards">
+  {reviews.map((r) => (
+    <figure class="rcard">
+      {r.photo && <img class="rcard__photo" src={r.photo} alt={`Frame photo from ${r.name}`} loading="lazy" decoding="async" />}
+      <div class="rcard__body">
+        <div class="quote__stars" aria-label={`${r.rating} out of 5 stars`} set:html={star.repeat(Math.max(1, Math.min(5, r.rating)))} />
+        <blockquote>{r.text}</blockquote>
+        <figcaption>{r.name}{r.layout && <span class="rcard__layout"> · {r.layout}</span>}</figcaption>
+      </div>
+    </figure>
+  ))}
+</div>

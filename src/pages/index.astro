@@ -2,6 +2,9 @@
 import Base from '../layouts/Base.astro';
 import CategoryTile from '../components/CategoryTile.astro';
 import QualitySection from '../components/QualitySection.astro';
+import OfferBanner from '../components/OfferBanner.astro';
+import ReviewCards from '../components/ReviewCards.astro';
+import { describeRule, referralRule, type ReferralSettings } from '../lib/offers';
 import HeroSlideshow from '../components/HeroSlideshow.astro';
 import WallChips from '../components/WallChips.astro';
 import { content } from '../lib/content';
@@ -12,10 +15,12 @@ import { site } from '../config/site';
 const categoryOrder = orderedCategories(content.templates, content.settings.categories);
 const categories = categorySummaries(content.templates, categoryOrder, content.settings.category_descriptions, content.settings.unavailable_finishes ?? []);
 const heroTemplate = content.templates.find((t) => t.slug === 'heart-collage-5') ?? content.templates[0];
-const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>';
+const referral = content.settings.referral as Partial<ReferralSettings>;
+const friendRule = referralRule(referral, '', '');
 ---
 
 <Base title="Personalised Photo Frames" description={`${site.name}: choose a layout, add your photos, see your frame live on your own wall and order on WhatsApp.`}>
+  <OfferBanner />
   <section class="container hero">
     <div>
       <h1>Personalised photo frames, <span class="hl">designed by you.</span></h1>
@@ -79,14 +84,25 @@ const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 
     <section class="section section--tint">
       <div class="container">
         <h2>What customers say</h2>
-        <div class="quotes" style="margin-top:28px">
-          {content.reviews.slice(0, 3).map((r) => (
-            <figure class="quote">
-              <div class="quote__stars" aria-label={`${r.rating} out of 5 stars`} set:html={star.repeat(r.rating)} />
-              <p>{r.text}</p>
-              <cite>{r.name}</cite>
-            </figure>
-          ))}
+        <p class="section__intro">Reviews from people who framed their memories with us.</p>
+        <ReviewCards limit={3} />
+        <div class="btn-row" style="margin-top:24px">
+          <a class="btn btn--ghost" href="/reviews">Read all reviews</a>
+          <a class="btn btn--ghost" href="/reviews#write">Write a review</a>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {friendRule && (
+    <section class="section" style="padding-bottom:0">
+      <div class="container">
+        <div class="band band--refer">
+          <div>
+            <h2>Refer a friend</h2>
+            <p>Your friend gets {describeRule(friendRule)} on their first frame{referral.reward_text ? `, and you get ${referral.reward_text}` : ''}.</p>
+          </div>
+          <a class="btn btn--primary" href="/refer">Get your link</a>
         </div>
       </div>
     </section>

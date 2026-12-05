@@ -111,8 +111,8 @@
         </section>
 
         <section class="admin-card">
-          <h2>Reviews</h2>
-          <p>Shown on the home page. Hide a review to keep it without showing it.</p>
+          <h2>Reviews <span id="review-waiting" style="font-size:0.85rem;color:#a3141f;font-weight:600"></span></h2>
+          <p>Customers write reviews on the site (Reviews page); they wait here until you approve them. You can also add one yourself. Approved reviews show on the home page and the Reviews page.</p>
           <form id="review-form" class="admin-grid">
             <label class="admin-field">Name <input name="name" required /></label>
             <label class="admin-field">Rating (1–5) <input name="rating" type="number" min="1" max="5" value="5" required /></label>
@@ -131,6 +131,33 @@
             <div class="admin-field--wide admin-actions"><button class="btn btn--ghost btn--sm" type="submit">Add FAQ</button></div>
           </form>
           <div id="faq-list" style="margin-top:8px"></div>
+        </section>
+
+        <section class="admin-card">
+          <h2>Offers &amp; coupons</h2>
+          <p>Festival and sale offers. Customers enter the code on the design page and see the new price; it goes in their WhatsApp order. Tick "Show as banner" to put an offer at the top of the home page while it runs.</p>
+          <form id="offer-form">
+            <div class="admin-actions" style="margin-bottom:12px"><button type="button" id="offer-add" class="btn btn--ghost btn--sm">Add an offer</button></div>
+            <div id="offer-list"></div>
+            <div class="admin-actions"><button class="btn btn--primary" type="submit">Save offers</button></div>
+          </form>
+        </section>
+
+        <section class="admin-card">
+          <h2>Refer a friend</h2>
+          <p>Customers get a personal link on the Refer a friend page. Their friend's discount is applied automatically, and the order message says who referred them; you give the referrer their reward after the friend's order is paid.</p>
+          <form id="referral-form" class="admin-grid">
+            <label class="admin-field admin-field--wide" style="display:flex;align-items:center;gap:8px"><input name="enabled" type="checkbox" style="width:auto;min-height:0" /> Refer a friend is on</label>
+            <label class="admin-field">Friend's discount type
+              <select name="friend_kind"><option value="percent">Percent off</option><option value="flat">Rupees off</option></select></label>
+            <label class="admin-field">Friend's discount amount <input name="friend_amount" type="number" min="0" /></label>
+            <label class="admin-field">Minimum order (₹, 0 for none) <input name="min_order" type="number" min="0" /></label>
+            <label class="admin-field">Maximum discount (₹, 0 for no cap) <input name="max_discount" type="number" min="0" /></label>
+            <label class="admin-field admin-field--wide">Reward for the person who refers (shown to customers) <input name="reward_text" placeholder="₹100 off your next frame" /></label>
+            <div class="admin-field--wide admin-actions"><button class="btn btn--primary" type="submit">Save</button></div>
+          </form>
+          <h3 style="margin-top:20px">People who referred friends</h3>
+          <div id="referrer-list" style="overflow-x:auto"></div>
         </section>
 
         <section class="admin-card">

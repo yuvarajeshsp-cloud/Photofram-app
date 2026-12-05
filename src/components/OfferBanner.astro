@@ -1,0 +1,44 @@
+---
+// Live offers marked "show on home" in admin, at the very top of the home
+// page: title, short text, end date and the code with a copy button.
+import { content } from '../lib/content';
+import { describeRule, liveOffers, normCode, ruleFromOffer, shortDate } from '../lib/offers';
+
+const offers = liveOffers(content.settings.offers).filter((o) => o.show_banner).slice(0, 2);
+---
+
+{offers.length > 0 && (
+  <section class="offers container" aria-label="Offers">
+    {offers.map((o) => (
+      <div class="offer">
+        <div class="offer__body">
+          <p class="offer__title">{o.title}</p>
+          <p class="offer__text">{o.description || describeRule(ruleFromOffer(o))}</p>
+          {o.ends && <p class="offer__ends">Ends {shortDate(o.ends)}</p>}
+        </div>
+        <div class="offer__code">
+          <span class="offer__label">Use code</span>
+          <button type="button" class="offer__chip" data-copy={normCode(o.code)} aria-label={`Copy code ${normCode(o.code)}`}>
+            <span>{normCode(o.code)}</span>
+            <span class="offer__copy" data-copy-label>Copy</span>
+          </button>
+        </div>
+      </div>
+    ))}
+  </section>
+)}
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const label = b.querySelector('[data-copy-label]');
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy!);
+        if (label) label.textContent = 'Copied';
+      } catch {
+        if (label) label.textContent = b.dataset.copy!;
+      }
+      setTimeout(() => label && (label.textContent = 'Copy'), 2000);
+    }),
+  );
+</script>

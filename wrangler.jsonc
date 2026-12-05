@@ -22,6 +22,10 @@
     { "binding": "MEDIA", "bucket_name": "photofram-media" },
     { "binding": "AR", "bucket_name": "photofram-ar" }
   ],
+  // Limits form posts (reviews, referral links, coupon checks) per visitor IP.
+  "ratelimits": [
+    { "name": "FORM_LIMITER", "namespace_id": "1001", "simple": { "limit": 8, "period": 60 } }
+  ],
   "vars": {
     // Address of the admin Worker; /admin on the public site redirects there.
     "ADMIN_URL": "https://photofram-admin.photofram-web.workers.dev"

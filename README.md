@@ -10,6 +10,7 @@ Built from **rajesh-hub** (`templates/site`, `@rajesh-hub/tokens`,
 Cloudflare. (The repo and Cloudflare resources keep the original `photofram` names.)
 
 - **Brand and looks:** Framore logo and icons in `public/brand/`. Two colour looks, Classic and Blush (see `DESIGN.md`). A link with `?look=blush` (for example from ads aimed at women) opens the Blush look; visitors can switch in the footer or phone menu; the default is set in admin.
+- **Offers, reviews, referrals (all set in admin):** festival/sale offers with coupon codes (% or ₹ off, minimum order, dates) shown as a banner at the top of the home page while live, checked by `POST /api/coupon` and applied on the design page; customer reviews from `/reviews` (`POST /api/reviews`, optional photo) wait hidden until approved; Refer a friend (`/refer`, `referrers` table) gives each customer a link whose friend discount is applied automatically and named in the WhatsApp order. Form posts are rate-limited per IP (`FORM_LIMITER`).
 - **Pages:** Home, Frame templates (catalog + a customizer page per
   template), How it works, FAQs, Corporate gifts, Contact, policy pages, AR
   hand-off page (`/ar`).

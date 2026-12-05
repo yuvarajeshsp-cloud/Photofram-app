@@ -50,6 +50,9 @@ type ItemRow = { id: string; kind: 'review' | 'faq'; position: number; hidden: b
 type TplRow = { id: string; slug: string; position: number; hidden: boolean; data: Record<string, unknown> };
 
 let settings: Record<string, any> = {};
+// Uploaded images are served by the public site (/media/...), not this admin address.
+let siteUrl = '';
+const mediaUrl = (p: string) => (p && p.startsWith('/') ? `${siteUrl}${p}` : p);
 let items: ItemRow[] = [];
 let templates: TplRow[] = [];
 
@@ -58,10 +61,13 @@ async function loadAll() {
   settings = res.settings ?? {};
   items = res.items;
   templates = res.templates;
+  siteUrl = (res.siteUrl || '').replace(/\/$/, '');
   if (res.siteUrl) ($('#view-site') as HTMLAnchorElement).href = res.siteUrl;
   $('#who').textContent = res.email ? `Signed in as ${res.email}` : '';
   fillSettingsForm();
   fillQuality();
+  fillOffers();
+  fillReferral();
   renderFinishes();
   renderItems();
   renderTemplates();
@@ -354,15 +360,35 @@ function renderItems() {
       const d: any = row.data;
       const div = document.createElement('div');
       div.className = `admin-item${row.hidden ? ' is-hidden' : ''}`;
+      // A customer's review stays hidden until approved here.
+      const waiting = kind === 'review' && d.source === 'customer' && row.hidden;
       div.innerHTML = `
         <div class="admin-item__body">
           <p class="admin-item__name"></p>
           <p class="muted"></p>
+          <p class="admin-item__meta" style="margin:4px 0 0;font-size:0.82rem"></p>
         </div>
-        <button class="btn btn--ghost btn--sm" data-act="hide" type="button">${row.hidden ? 'Show' : 'Hide'}</button>
+        <button class="btn ${waiting ? 'btn--primary' : 'btn--ghost'} btn--sm" data-act="hide" type="button">${waiting ? 'Approve' : row.hidden ? 'Show' : 'Hide'}</button>
         <button class="btn btn--ghost btn--sm" data-act="del" type="button">Delete</button>`;
       div.querySelector('.admin-item__name')!.textContent = kind === 'review' ? `${d.name} · ${'★'.repeat(d.rating ?? 5)}` : d.q;
       div.querySelector('p + p')!.textContent = kind === 'review' ? d.text : d.a;
+      const meta = div.querySelector<HTMLElement>('.admin-item__meta')!;
+      if (kind === 'review') {
+        const bits = [
+          d.source === 'customer' ? `From a customer${d.submitted_at ? `, ${new Date(d.submitted_at).toLocaleDateString('en-IN')}` : ''}` : 'Added by you',
+          d.layout ? `Frame: ${d.layout}` : '',
+          waiting ? 'Waiting for approval' : row.hidden ? 'Hidden' : 'Shown on the site',
+        ].filter(Boolean);
+        meta.textContent = bits.join(' · ');
+        meta.style.color = waiting ? '#a3141f' : '';
+        if (d.photo) {
+          const img = document.createElement('img');
+          img.src = mediaUrl(d.photo);
+          img.alt = '';
+          img.style.cssText = 'width:72px;height:54px;object-fit:cover;border-radius:8px;flex:none';
+          div.prepend(img);
+        }
+      } else meta.remove();
       div.querySelector('[data-act=hide]')!.addEventListener('click', async () => {
         api('PATCH', `items/${encodeURIComponent(row.id)}`, { hidden: !row.hidden }).then(loadAll).catch(fail);
       });
@@ -373,6 +399,8 @@ function renderItems() {
       list.append(div);
     }
   }
+  const waitingCount = items.filter((i) => i.kind === 'review' && (i.data as any).source === 'customer' && i.hidden).length;
+  $('#review-waiting').textContent = waitingCount ? `${waitingCount} waiting for approval` : '';
 }
 
 async function addItem(kind: 'review' | 'faq', data: Record<string, unknown>) {
@@ -429,7 +457,7 @@ function renderQuality() {
     row.className = 'admin-item';
     row.style.cssText = 'align-items:flex-start;gap:14px';
     const pending = pendingPhotos.get(item.id);
-    const thumbSrc = pending ? URL.createObjectURL(pending) : item.image;
+    const thumbSrc = pending ? URL.createObjectURL(pending) : mediaUrl(item.image);
     row.innerHTML = `
       <div style="width:88px;flex:none">
         <div class="q-thumb" style="width:88px;height:66px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2) center/cover no-repeat;display:grid;place-items:center;font-size:0.75rem;color:var(--muted)"></div>
@@ -563,6 +591,163 @@ function renderFinishes() {
     await api('PUT', 'settings', settings);
     renderFinishes();
     say(off.length ? `Saved. ${off.length} finish${off.length > 1 ? 'es are' : ' is'} now shown as not available.` : 'Saved. All finishes are available.');
+  } catch (err) {
+    fail(err);
+  }
+});
+
+// ---------- offers & coupons ----------
+
+type OfferRow = {
+  id: string; title: string; description: string; code: string; kind: 'percent' | 'flat'; amount: number;
+  min_order: number; max_discount: number; starts: string; ends: string; active: boolean; show_banner: boolean;
+};
+let offerRows: OfferRow[] = [];
+const offerForm = $('#offer-form') as unknown as HTMLFormElement;
+
+function fillOffers() {
+  offerRows = (Array.isArray(settings.offers) ? settings.offers : []).map((o: any) => ({
+    id: String(o.id || crypto.randomUUID()), title: o.title ?? '', description: o.description ?? '', code: o.code ?? '',
+    kind: o.kind === 'flat' ? 'flat' : 'percent', amount: Number(o.amount) || 0, min_order: Number(o.min_order) || 0,
+    max_discount: Number(o.max_discount) || 0, starts: o.starts ?? '', ends: o.ends ?? '', active: o.active !== false, show_banner: !!o.show_banner,
+  }));
+  renderOffers();
+}
+
+function renderOffers() {
+  const list = $('#offer-list');
+  list.innerHTML = offerRows.length ? '' : '<p class="muted" style="margin:0">No offers yet. Add one for a festival or a sale.</p>';
+  offerRows.forEach((o, idx) => {
+    const box = document.createElement('div');
+    box.className = 'admin-card';
+    box.style.cssText = 'margin:0 0 12px;padding:16px;background:var(--surface-2)';
+    box.innerHTML = `
+      <div class="admin-grid">
+        <label class="admin-field">Offer title <input data-k="title" placeholder="Diwali Festival Offer" /></label>
+        <label class="admin-field">Coupon code <input data-k="code" placeholder="DIWALI10" style="text-transform:uppercase" /></label>
+        <label class="admin-field admin-field--wide">Short text (optional) <input data-k="description" placeholder="Light up your walls: 10% off every frame" /></label>
+        <label class="admin-field">Discount type
+          <select data-k="kind"><option value="percent">Percent off</option><option value="flat">Rupees off</option></select></label>
+        <label class="admin-field">Discount amount <input data-k="amount" type="number" min="0" /></label>
+        <label class="admin-field">Minimum order (₹, 0 for none) <input data-k="min_order" type="number" min="0" /></label>
+        <label class="admin-field">Maximum discount (₹, 0 for no cap) <input data-k="max_discount" type="number" min="0" /></label>
+        <label class="admin-field">Starts (optional) <input data-k="starts" type="date" /></label>
+        <label class="admin-field">Ends (optional) <input data-k="ends" type="date" /></label>
+        <label class="admin-field" style="display:flex;align-items:center;gap:8px"><input data-k="active" type="checkbox" style="width:auto;min-height:0" /> Active</label>
+        <label class="admin-field" style="display:flex;align-items:center;gap:8px"><input data-k="show_banner" type="checkbox" style="width:auto;min-height:0" /> Show as banner at the top of the home page</label>
+        <div class="admin-field--wide admin-actions"><button type="button" class="btn btn--ghost btn--sm" data-del>Delete offer</button></div>
+      </div>`;
+    box.querySelectorAll<HTMLInputElement>('[data-k]').forEach((el) => {
+      const k = el.dataset.k as keyof OfferRow;
+      if (el.type === 'checkbox') el.checked = !!o[k];
+      else el.value = String(o[k] ?? '');
+      el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
+        const v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) || 0 : k === 'code' ? el.value.toUpperCase().replace(/\s+/g, '') : el.value;
+        (o as any)[k] = v;
+      });
+    });
+    box.querySelector('[data-del]')!.addEventListener('click', () => {
+      if (!confirm(`Delete "${o.title || o.code || 'this offer'}"?`)) return;
+      offerRows.splice(idx, 1);
+      renderOffers();
+    });
+    list.append(box);
+  });
+}
+
+$('#offer-add').addEventListener('click', () => {
+  offerRows.unshift({ id: crypto.randomUUID(), title: '', description: '', code: '', kind: 'percent', amount: 10, min_order: 0, max_discount: 0, starts: '', ends: '', active: true, show_banner: true });
+  renderOffers();
+  ($('#offer-list').querySelector('[data-k=title]') as HTMLInputElement | null)?.focus();
+});
+
+offerForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const codes = new Set<string>();
+    for (const o of offerRows) {
+      o.code = o.code.toUpperCase().replace(/\s+/g, '');
+      if (!o.title.trim() || !o.code || !(o.amount > 0)) throw new Error('Each offer needs a title, a code and a discount amount.');
+      if (o.kind === 'percent' && o.amount > 90) throw new Error(`${o.code}: a percent discount must be 90 or less.`);
+      if (o.starts && o.ends && o.ends < o.starts) throw new Error(`${o.code}: the end date is before the start date.`);
+      if (codes.has(o.code)) throw new Error(`The code ${o.code} is used twice.`);
+      codes.add(o.code);
+    }
+    settings = { ...settings, offers: offerRows.map((o) => ({ ...o, title: o.title.trim(), description: o.description.trim() })) };
+    await api('PUT', 'settings', settings);
+    fillOffers();
+    say('Offers saved. They are live on the site now.');
+  } catch (err) {
+    fail(err);
+  }
+});
+
+// ---------- refer a friend ----------
+
+const refForm = $('#referral-form') as unknown as HTMLFormElement;
+
+function fillReferral() {
+  const r = { ...localSettings.referral, ...(settings.referral ?? {}) };
+  const f = refForm.elements as any;
+  f.enabled.checked = !!r.enabled;
+  f.friend_kind.value = r.friend_kind === 'flat' ? 'flat' : 'percent';
+  f.friend_amount.value = r.friend_amount ?? 10;
+  f.min_order.value = r.min_order ?? 0;
+  f.max_discount.value = r.max_discount ?? 0;
+  f.reward_text.value = r.reward_text ?? '';
+  void loadReferrers();
+}
+
+async function loadReferrers() {
+  const box = $('#referrer-list');
+  try {
+    const { referrers } = await api<{ referrers: { code: string; name: string; phone: string; uses: number; created_at: string; last_used_at: string | null }[] }>('GET', 'referrals');
+    if (!referrers.length) {
+      box.innerHTML = '<p class="muted" style="margin:0">Nobody has asked for a referral link yet.</p>';
+      return;
+    }
+    const table = document.createElement('table');
+    table.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.9rem';
+    table.innerHTML = '<thead><tr style="text-align:left;color:var(--muted)"><th style="padding:6px 8px">Name</th><th style="padding:6px 8px">WhatsApp</th><th style="padding:6px 8px">Code</th><th style="padding:6px 8px">Orders started</th><th style="padding:6px 8px">Joined</th></tr></thead><tbody></tbody>';
+    const tbody = table.querySelector('tbody')!;
+    for (const r of referrers) {
+      const tr = document.createElement('tr');
+      tr.style.borderTop = '1px solid var(--line)';
+      for (const v of [r.name, `+${r.phone}`, r.code, String(r.uses), new Date(r.created_at).toLocaleDateString('en-IN')]) {
+        const td = document.createElement('td');
+        td.style.padding = '8px';
+        td.textContent = v;
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    box.innerHTML = '';
+    box.append(table);
+  } catch (err) {
+    box.textContent = err instanceof Error ? err.message : String(err);
+  }
+}
+
+refForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const f = refForm.elements as any;
+    const amount = Number(f.friend_amount.value) || 0;
+    if (f.enabled.checked && !(amount > 0)) throw new Error('Set the friend\'s discount before turning Refer a friend on.');
+    if (f.friend_kind.value === 'percent' && amount > 90) throw new Error('A percent discount must be 90 or less.');
+    settings = {
+      ...settings,
+      referral: {
+        enabled: f.enabled.checked,
+        friend_kind: f.friend_kind.value === 'flat' ? 'flat' : 'percent',
+        friend_amount: amount,
+        min_order: Number(f.min_order.value) || 0,
+        max_discount: Number(f.max_discount.value) || 0,
+        reward_text: f.reward_text.value.trim(),
+      },
+    };
+    await api('PUT', 'settings', settings);
+    say(f.enabled.checked ? 'Refer a friend is on and live.' : 'Refer a friend is off.');
   } catch (err) {
     fail(err);
   }
