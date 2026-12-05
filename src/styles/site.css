@@ -366,3 +366,49 @@ a:hover { color: var(--accent-hover); }
 .wall-chip--custom:not([data-on])::after { background: #fff; }
 .wall-chip--custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .wall-chip--custom:focus-within { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+
+/* Home slideshow: sample frames by category (components/HeroSlideshow.astro) */
+.slideshow { display: grid; gap: 14px; min-width: 0; }
+.slideshow__tabs { justify-self: start; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.slideshow__tabs::-webkit-scrollbar { display: none; }
+.slideshow__tabs .pfc__tab { white-space: nowrap; }
+.slideshow__panel { display: grid; gap: 12px; min-width: 0; }
+.slideshow__panel[hidden] { display: none; }
+.slideshow__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: var(--radius-lg); }
+.slideshow__track::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; gap: 12px; text-decoration: none; color: var(--ink); min-width: 0; }
+.slide__wall { border-radius: var(--radius-lg); aspect-ratio: 5 / 3.9; display: flex; align-items: center; justify-content: center; padding: 8% 0 11%; }
+.slide__wall .hung { z-index: 1; transition: transform 0.35s var(--ease-out); }
+.slide__wall:not(.is-landscape) .hung { height: 70%; }
+.slide__wall:not(.is-landscape) .hung .frame-art { height: 100%; width: auto; display: block; }
+.slide__wall.is-landscape .hung { width: 54%; }
+.slide__wall.is-landscape .hung .frame-art { width: 100%; height: auto; display: block; }
+.slide:hover .hung { transform: translateY(-4px); }
+.slide__cap { display: grid; gap: 2px; padding-inline: 2px; }
+.slide__name { font-weight: 600; font-size: 1.02rem; }
+.slide__meta { font-size: 0.9rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.slide__meta b { color: var(--ink); font-weight: 600; }
+.slide:focus-visible { outline: none; }
+.slide:focus-visible .slide__wall { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+.slideshow__controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.slideshow__arrow { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); display: grid; place-items: center; cursor: pointer; transition: background-color 0.15s var(--ease-out); }
+.slideshow__arrow:hover { background: var(--surface-2); }
+.slideshow__arrow svg { width: 20px; height: 20px; }
+.slideshow__dots { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.slideshow__dot { width: 28px; height: 28px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.slideshow__dot::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--line); transition: width 0.25s var(--ease-out), background-color 0.25s var(--ease-out); }
+.slideshow__dot[aria-current='true']::before { width: 22px; background: var(--accent); }
+.slideshow__arrow:focus-visible, .slideshow__dot:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+@media (max-width: 860px) {
+  /* Phones: the slideshow is the first thing on the home page. */
+  .hero__stage { order: -1; }
+  .slide__wall { aspect-ratio: 1 / 1.02; }
+  .slide__wall:not(.is-landscape) .hung { height: 66%; }
+  .slide__wall.is-landscape .hung { width: 64%; }
+}
+@media (max-width: 400px) {
+  /* Keep all five wall chips on one row next to their label. */
+  .wall-chips { gap: 7px; }
+  .wall-chips__label { margin-right: 2px; font-size: 0.85rem; }
+  .wall-chip { width: 31px; height: 31px; }
+}

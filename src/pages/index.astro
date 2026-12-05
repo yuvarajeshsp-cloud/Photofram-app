@@ -1,8 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import TemplateCard from '../components/TemplateCard.astro';
-import TemplatePreview from '../components/TemplatePreview.astro';
-import Hung from '../components/Hung.astro';
+import HeroSlideshow from '../components/HeroSlideshow.astro';
 import WallChips from '../components/WallChips.astro';
 import { content } from '../lib/content';
 import { site } from '../config/site';
@@ -37,10 +36,7 @@ const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 
       </ul>
     </div>
     <div class="hero__stage">
-      <div class="hero__wall wall">
-        <Hung><TemplatePreview template={heroTemplate} /></Hung>
-        <span class="wall__dado" aria-hidden="true"></span>
-      </div>
+      <HeroSlideshow templates={content.templates} />
       <div class="hero__stage-foot">
         <WallChips />
         <span class="sample-note">Sample photos shown</span>

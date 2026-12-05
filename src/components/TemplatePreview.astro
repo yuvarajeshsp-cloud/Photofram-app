@@ -10,9 +10,11 @@ interface Props {
   template: FrameTemplate;
   /** Moulding colour; defaults to the template's first framed finish. */
   finish?: string | null;
+  /** Shifts which sample photos fill the slots, so repeated layouts look different. */
+  photoOffset?: number;
   class?: string;
 }
-const { template: t, class: className } = Astro.props;
+const { template: t, class: className, photoOffset = 0 } = Astro.props;
 const finish = Astro.props.finish !== undefined ? Astro.props.finish : (t.finishes.find((f) => f.color)?.color ?? null);
 
 const W = t.aspect.w * 200;
@@ -46,7 +48,7 @@ const uid = `tp-${t.slug}-${Math.random().toString(36).slice(2, 7)}`;
   <rect x={pad} y={pad} width={W} height={H} fill={t.background} />
   {t.slots.map((s, i) => (
     <image
-      href={samplePhoto(i)}
+      href={samplePhoto(i + photoOffset)}
       x={pad + s.x * W}
       y={pad + s.y * H}
       width={s.w * W}

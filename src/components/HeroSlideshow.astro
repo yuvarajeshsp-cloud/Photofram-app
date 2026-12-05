@@ -1,0 +1,187 @@
+---
+// Home page slideshow: one tab per frame category, each with at least five
+// sample frames hanging on the visitor's wall colour. Swipe on phones, arrows
+// and dots everywhere; it advances on its own until the visitor touches it
+// (never with reduced motion). Sample photos are labelled under the stage.
+import type { FrameTemplate } from '../lib/templates';
+import { formatINR } from '../lib/templates';
+import { slidesByCategory } from '../lib/slides';
+import TemplatePreview from './TemplatePreview.astro';
+import Hung from './Hung.astro';
+
+interface Props {
+  templates: FrameTemplate[];
+}
+const groups = slidesByCategory(Astro.props.templates);
+const id = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const arrow = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+---
+
+<div class="slideshow" data-slideshow>
+  {groups.length > 1 && (
+    <div class="slideshow__tabs pfc__tabs" role="tablist" aria-label="Frame categories">
+      {groups.map((g, gi) => (
+        <button
+          type="button"
+          role="tab"
+          class="pfc__tab"
+          id={`ss-tab-${id(g.category)}`}
+          aria-controls={`ss-panel-${id(g.category)}`}
+          aria-selected={gi === 0 ? 'true' : 'false'}
+          tabindex={gi === 0 ? 0 : -1}
+        >
+          {g.category}
+        </button>
+      ))}
+    </div>
+  )}
+
+  {groups.map((g, gi) => (
+    <section
+      class="slideshow__panel"
+      id={`ss-panel-${id(g.category)}`}
+      role={groups.length > 1 ? 'tabpanel' : undefined}
+      aria-labelledby={groups.length > 1 ? `ss-tab-${id(g.category)}` : undefined}
+      aria-roledescription="carousel"
+      aria-label={groups.length > 1 ? undefined : `${g.category} samples`}
+      hidden={gi > 0}
+      data-panel
+    >
+      <div class="slideshow__track" data-track>
+        {g.slides.map((s, i) => {
+          const t = s.template;
+          const landscape = t.aspect.w > t.aspect.h;
+          return (
+            <a
+              class="slide"
+              href={`/frames/${t.slug}`}
+              aria-roledescription="slide"
+              aria-label={`${i + 1} of ${g.slides.length}: ${t.name}, ${s.finish.label}`}
+              data-slide
+            >
+              <div class:list={['slide__wall', 'wall', { 'is-landscape': landscape }]}>
+                <Hung>
+                  {t.preview ? (
+                    <img class="frame-art" src={t.preview} alt="" loading={i === 0 && gi === 0 ? 'eager' : 'lazy'} />
+                  ) : (
+                    <TemplatePreview template={t} finish={s.finish.color} photoOffset={s.photoOffset} />
+                  )}
+                </Hung>
+                <span class="wall__dado" aria-hidden="true"></span>
+              </div>
+              <div class="slide__cap">
+                <span class="slide__name">{t.name}</span>
+                <span class="slide__meta">
+                  {s.finish.label} · {s.size}{s.price != null && <> · <b>{formatINR(s.price)}</b></>}
+                </span>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+      <div class="slideshow__controls">
+        <button type="button" class="slideshow__arrow" data-prev aria-label="Previous frame" set:html={arrow('M15 6l-6 6 6 6')} />
+        <div class="slideshow__dots">
+          {g.slides.map((_, i) => (
+            <button type="button" class="slideshow__dot" data-dot={i} aria-label={`Show frame ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'} />
+          ))}
+        </div>
+        <button type="button" class="slideshow__arrow" data-next aria-label="Next frame" set:html={arrow('M9 6l6 6-6 6')} />
+      </div>
+    </section>
+  ))}
+</div>
+
+<script>
+  const AUTOPLAY_MS = 4500;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-slideshow]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let stopped = reduced; // stays stopped once the visitor takes over
+    let hovering = false;
+
+    const current = () => panels.find((p) => !p.hidden) ?? panels[0];
+    const parts = (panel: HTMLElement) => ({
+      track: panel.querySelector<HTMLElement>('[data-track]')!,
+      slides: [...panel.querySelectorAll<HTMLElement>('[data-slide]')],
+      dots: [...panel.querySelectorAll<HTMLButtonElement>('[data-dot]')],
+    });
+    const indexOf = (panel: HTMLElement) => {
+      const { track, slides } = parts(panel);
+      return Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
+    };
+    const go = (panel: HTMLElement, i: number, smooth = true) => {
+      const { track, slides } = parts(panel);
+      const n = slides.length;
+      const to = ((i % n) + n) % n;
+      track.scrollTo({ left: to * track.clientWidth, behavior: smooth && !reduced ? 'smooth' : 'auto' });
+    };
+    const stop = () => (stopped = true);
+
+    for (const panel of panels) {
+      const { track, slides, dots } = parts(panel);
+      const sync = () => {
+        const i = indexOf(panel);
+        dots.forEach((d, k) => d.setAttribute('aria-current', k === i ? 'true' : 'false'));
+        slides.forEach((s, k) => {
+          s.toggleAttribute('inert', k !== i);
+          s.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+        });
+      };
+      let raf = 0;
+      track.addEventListener('scroll', () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(sync);
+      }, { passive: true });
+      panel.querySelector('[data-prev]')!.addEventListener('click', () => { stop(); go(panel, indexOf(panel) - 1); });
+      panel.querySelector('[data-next]')!.addEventListener('click', () => { stop(); go(panel, indexOf(panel) + 1); });
+      dots.forEach((d, k) => d.addEventListener('click', () => { stop(); go(panel, k); }));
+      track.addEventListener('pointerdown', stop);
+      track.addEventListener('wheel', stop, { passive: true });
+      panel.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { stop(); go(panel, indexOf(panel) - 1); }
+        if (e.key === 'ArrowRight') { stop(); go(panel, indexOf(panel) + 1); }
+      });
+      // Keep the current slide in place when the width changes.
+      new ResizeObserver(() => go(panel, Number(panel.dataset.index ?? 0), false)).observe(track);
+      track.addEventListener('scroll', () => (panel.dataset.index = String(indexOf(panel))), { passive: true });
+      sync();
+    }
+
+    const select = (tab: HTMLButtonElement) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
+      });
+      go(current(), 0, false);
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        const next = tabs[(i + step + tabs.length) % tabs.length];
+        next.focus();
+        select(next);
+      });
+    });
+
+    root.addEventListener('pointerenter', () => (hovering = true));
+    root.addEventListener('pointerleave', () => (hovering = false));
+    root.addEventListener('focusin', () => (hovering = true));
+    root.addEventListener('focusout', () => (hovering = false));
+
+    // Advance only while the slideshow is on screen and the tab is visible.
+    let visible = false;
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.4 }).observe(root);
+    setInterval(() => {
+      if (stopped || hovering || !visible || document.hidden) return;
+      const panel = current();
+      go(panel, indexOf(panel) + 1);
+    }, AUTOPLAY_MS);
+  }
+</script>
