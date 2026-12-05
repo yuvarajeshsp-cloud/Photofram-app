@@ -1,19 +1,22 @@
 ---
-// Home page slideshow: one tab per frame category, each with at least five
-// sample frames hanging on the visitor's wall colour. Swipe on phones, arrows
+// Home page slideshow: one tab per layout category, each with at least ten
+// themed sample frames hanging on the visitor's wall colour. Swipe on phones, arrows
 // and dots everywhere; it advances on its own until the visitor touches it
 // (never with reduced motion). Sample photos are labelled under the stage.
 import type { FrameTemplate } from '../lib/templates';
 import { formatINR } from '../lib/templates';
 import { slidesByCategory } from '../lib/slides';
+import { categorySlug } from '../lib/categories';
 import TemplatePreview from './TemplatePreview.astro';
 import Hung from './Hung.astro';
 
 interface Props {
   templates: FrameTemplate[];
+  /** Categories in display order (lib/categories orderedCategories). */
+  categories: string[];
 }
-const groups = slidesByCategory(Astro.props.templates);
-const id = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const groups = slidesByCategory(Astro.props.templates, Astro.props.categories);
+const id = categorySlug;
 const arrow = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 ---
 
@@ -64,7 +67,7 @@ const arrow = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curre
                   {t.preview ? (
                     <img class="frame-art" src={t.preview} alt="" loading={i === 0 && gi === 0 ? 'eager' : 'lazy'} />
                   ) : (
-                    <TemplatePreview template={t} finish={s.finish.color} photoOffset={s.photoOffset} />
+                    <TemplatePreview template={t} finish={s.finish.color} photoOffset={s.photoOffset} photos={s.theme.photos} lines={s.theme.lines} />
                   )}
                 </Hung>
                 <span class="wall__dado" aria-hidden="true"></span>
@@ -157,6 +160,7 @@ const arrow = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curre
         t.tabIndex = on ? 0 : -1;
         document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
       });
+      tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       go(current(), 0, false);
     };
     tabs.forEach((tab, i) => {

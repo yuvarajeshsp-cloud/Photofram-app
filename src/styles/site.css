@@ -133,12 +133,12 @@ a:hover { color: var(--accent-hover); }
 .hero__facts { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 28px; color: var(--ink-soft); font-size: 0.95rem; list-style: none; padding: 0; }
 .hero__facts li { display: inline-flex; align-items: center; gap: 8px; }
 .hero__facts svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
-.hero__stage { display: grid; gap: 14px; }
+.hero__stage { display: grid; gap: 14px; min-width: 0; }
 .hero__wall { border-radius: var(--radius-lg); aspect-ratio: 5 / 4.4; display: grid; place-items: center; padding: 11% 0 13%; }
 .hero__wall .hung { width: 33%; z-index: 1; }
 .hero__stage-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 860px) {
-  .hero { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: minmax(0, 1fr); }
   .hero__wall { aspect-ratio: 1 / 1.02; }
   .hero__wall .hung { width: 40%; }
   .hero .btn-row .btn { flex: 1; }
@@ -368,11 +368,11 @@ a:hover { color: var(--accent-hover); }
 .wall-chip--custom:focus-within { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
 
 /* Home slideshow: sample frames by category (components/HeroSlideshow.astro) */
-.slideshow { display: grid; gap: 14px; min-width: 0; }
+.slideshow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .slideshow__tabs { justify-self: start; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .slideshow__tabs::-webkit-scrollbar { display: none; }
 .slideshow__tabs .pfc__tab { white-space: nowrap; }
-.slideshow__panel { display: grid; gap: 12px; min-width: 0; }
+.slideshow__panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .slideshow__panel[hidden] { display: none; }
 .slideshow__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: var(--radius-lg); }
 .slideshow__track::-webkit-scrollbar { display: none; }
@@ -411,4 +411,28 @@ a:hover { color: var(--accent-hover); }
   .wall-chips { gap: 7px; }
   .wall-chips__label { margin-right: 2px; font-size: 0.85rem; }
   .wall-chip { width: 31px; height: 31px; }
+}
+
+/* Layouts page: category links and one scrolling row of samples per category */
+.cat-nav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 0 18px; padding-bottom: 2px; }
+.cat-nav::-webkit-scrollbar { display: none; }
+.cat-nav__link { flex: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.9rem; white-space: nowrap; min-height: 38px; display: inline-flex; align-items: center; }
+.cat-nav__link:hover { background: var(--surface-2); }
+.cat-row { padding-top: 40px; scroll-margin-top: 80px; }
+.cat-row__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cat-row__count { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.cat-row__track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 23%); gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding: 18px 0 14px; overscroll-behavior-x: contain; }
+.cat-row__track > .scard { scroll-snap-align: start; }
+@media (max-width: 560px) {
+  .cat-row__track { grid-auto-columns: 44%; gap: 12px; scrollbar-width: none; }
+  .cat-row__track::-webkit-scrollbar { display: none; }
+  .cat-row { padding-top: 32px; }
+}
+/* Home slideshow with many slides: smaller dots on phones, tabs scroll. */
+.slideshow__tabs { width: max-content; max-width: 100%; }
+@media (max-width: 560px) {
+  .slideshow__dot { width: 20px; height: 24px; }
+  .slideshow__dot::before { width: 7px; height: 7px; }
+  .slideshow__dot[aria-current='true']::before { width: 16px; }
+  .slideshow__dots { gap: 0; flex-wrap: nowrap; }
 }

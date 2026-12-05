@@ -12,9 +12,13 @@ interface Props {
   finish?: string | null;
   /** Shifts which sample photos fill the slots, so repeated layouts look different. */
   photoOffset?: number;
+  /** Sample photo set (keys from lib/samplePhotos); defaults to family photos. */
+  photos?: string[];
+  /** Words to show instead of the layout's own, line by line. */
+  lines?: string[];
   class?: string;
 }
-const { template: t, class: className, photoOffset = 0 } = Astro.props;
+const { template: t, class: className, photoOffset = 0, photos, lines = [] } = Astro.props;
 const finish = Astro.props.finish !== undefined ? Astro.props.finish : (t.finishes.find((f) => f.color)?.color ?? null);
 
 const W = t.aspect.w * 200;
@@ -48,7 +52,7 @@ const uid = `tp-${t.slug}-${Math.random().toString(36).slice(2, 7)}`;
   <rect x={pad} y={pad} width={W} height={H} fill={t.background} />
   {t.slots.map((s, i) => (
     <image
-      href={samplePhoto(i + photoOffset)}
+      href={samplePhoto(i + photoOffset, photos)}
       x={pad + s.x * W}
       y={pad + s.y * H}
       width={s.w * W}
@@ -57,17 +61,26 @@ const uid = `tp-${t.slug}-${Math.random().toString(36).slice(2, 7)}`;
       clip-path={`url(#${uid}-${i})`}
     />
   ))}
-  {t.texts.map((txt) => (
-    <text
-      x={pad + (txt.align === 'left' ? (txt.x - txt.w / 2) * W : txt.x * W)}
-      y={pad + txt.y * H}
-      text-anchor={txt.align === 'left' ? 'start' : 'middle'}
-      dominant-baseline="middle"
-      font-size={txt.size * H}
-      fill={txt.color}
-      font-family={FONT_STACKS[txt.font]}
-    >
-      {txt.placeholder}
-    </text>
-  ))}
+  {t.texts.map((txt, k) => {
+    const words = lines[k] || txt.placeholder;
+    const size = txt.size * H;
+    const maxW = txt.w * W;
+    // Squeeze a line that would run past its space (SVG text doesn't wrap).
+    const fit = words.length * size * (txt.font === 'script' ? 0.42 : 0.55) > maxW;
+    return (
+      <text
+        x={pad + (txt.align === 'left' ? (txt.x - txt.w / 2) * W : txt.x * W)}
+        y={pad + txt.y * H}
+        text-anchor={txt.align === 'left' ? 'start' : 'middle'}
+        dominant-baseline="middle"
+        font-size={size}
+        fill={txt.color}
+        font-family={FONT_STACKS[txt.font]}
+        textLength={fit ? maxW : undefined}
+        lengthAdjust={fit ? 'spacingAndGlyphs' : undefined}
+      >
+        {words}
+      </text>
+    );
+  })}
 </svg>

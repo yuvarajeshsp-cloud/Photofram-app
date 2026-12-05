@@ -40,7 +40,10 @@ export interface Finish {
 export interface FrameTemplate {
   slug: string;
   name: string;
+  /** Main category (the first of `categories`). */
   category: string;
+  /** Every category this layout is shown under; falls back to `category`. */
+  categories?: string[];
   description: string;
   aspect: { w: number; h: number };
   background: string;

@@ -28,5 +28,13 @@
     "occasion_lead_days": 15
   },
   "announcement": "Free shipping on orders above ₹299",
-  "hours": "Mon – Sat: 9:30 AM – 8:30 PM · Sunday closed"
+  "hours": "Mon – Sat: 9:30 AM – 8:30 PM · Sunday closed",
+  "categories": [
+    "Collage",
+    "Wedding / Couple",
+    "Birthday",
+    "Anniversary",
+    "Wall Decor",
+    "Devotional"
+  ]
 }

@@ -4,6 +4,7 @@
 // Access token on every request; this script just gives the API a friendly face.
 import localTemplates from '../data/templates.json';
 import { slotPath, type FrameTemplate } from '../lib/templates';
+import { DEFAULT_CATEGORIES } from '../lib/categories';
 
 async function api<T = unknown>(method: string, path: string, body?: unknown, contentType = 'application/json'): Promise<T> {
   const expired = new Error('Your sign-in has expired. Reload the page to sign in again.');
@@ -65,6 +66,9 @@ async function loadAll() {
 
 // ---------- settings ----------
 
+const currentCategories = (): string[] =>
+  Array.isArray(settings.categories) && settings.categories.length ? settings.categories : DEFAULT_CATEGORIES;
+
 const sForm = $('#settings-form') as unknown as HTMLFormElement;
 
 function fillSettingsForm() {
@@ -79,6 +83,7 @@ function fillSettingsForm() {
   f.color_primary_hover.value = settings.colors?.primary_hover ?? '#1b37b0';
   f.color_tint.value = settings.colors?.tint ?? '#eef2ff';
   f.color_background.value = settings.colors?.background ?? '#ffffff';
+  f.categories.value = currentCategories().join('\n');
   f.announcement.value = settings.announcement ?? '';
   f.hours.value = settings.hours ?? '';
   f.ship_flat.value = settings.shipping?.flat_fee ?? 50;
@@ -120,6 +125,7 @@ sForm.addEventListener('submit', async (e) => {
         tint: f.color_tint.value,
         background: f.color_background.value,
       },
+      categories: [...new Set((f.categories.value as string).split('\n').map((c) => c.trim()).filter(Boolean))],
       announcement: f.announcement.value.trim(),
       hours: f.hours.value.trim(),
       shipping: {
@@ -160,7 +166,7 @@ for (const t of localTemplates.templates) {
 }
 
 function designJsonOf(data: Record<string, unknown>) {
-  const { name, slug, category, description, preview, ...design } = data as any;
+  const { name, slug, category, categories, description, preview, ...design } = data as any;
   return design;
 }
 
@@ -180,11 +186,30 @@ function svgPreview(design: any): string {
   }
 }
 
+// Category tick boxes: the owner's list, plus any category this layout already has.
+function renderCategoryChoices(selected: string[]) {
+  const box = $('#tpl-cat-list');
+  box.innerHTML = '';
+  const all = [...new Set([...currentCategories(), ...selected])];
+  for (const c of all) {
+    const label = document.createElement('label');
+    label.style.cssText = 'display:inline-flex;align-items:center;gap:6px;font-weight:500';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.name = 'cat';
+    input.value = c;
+    input.checked = selected.includes(c);
+    label.append(input, document.createTextNode(c));
+    box.append(label);
+  }
+}
+
 function openTplDialog(row?: TplRow, base?: FrameTemplate) {
   editingId = row?.id ?? null;
   const d: any = row?.data ?? base ?? {
     name: '',
     category: 'Collage',
+    categories: ['Collage'],
     description: '',
     aspect: { w: 2, h: 3 },
     background: '#ffffff',
@@ -200,7 +225,7 @@ function openTplDialog(row?: TplRow, base?: FrameTemplate) {
   const f = tplForm.elements as any;
   f.name.value = d.name ?? '';
   f.slug.value = row?.slug ?? d.slug ?? '';
-  f.category.value = d.category ?? 'Collage';
+  renderCategoryChoices(Array.isArray(d.categories) && d.categories.length ? d.categories : [d.category ?? 'Collage']);
   f.description.value = d.description ?? '';
   f.json.value = JSON.stringify(designJsonOf(d), null, 2);
   f.preview_file.value = '';
@@ -228,6 +253,8 @@ tplForm.addEventListener('submit', async (e) => {
   try {
     const f = tplForm.elements as any;
     const design = JSON.parse(f.json.value);
+    const chosen = [...tplForm.querySelectorAll<HTMLInputElement>('input[name=cat]:checked')].map((c) => c.value);
+    if (!chosen.length) throw new Error('Tick at least one category for this template.');
     const previewFile: File | undefined = f.preview_file.files?.[0];
     const existing = editingId ? templates.find((t) => t.id === editingId) : undefined;
     const preview =
@@ -236,7 +263,8 @@ tplForm.addEventListener('submit', async (e) => {
       ...design,
       name: f.name.value.trim(),
       slug: f.slug.value.trim(),
-      category: f.category.value.trim(),
+      category: chosen[0],
+      categories: chosen,
       description: f.description.value.trim(),
       ...(preview ? { preview } : {}),
     };
@@ -269,7 +297,8 @@ function renderTemplates() {
       <button class="btn btn--ghost btn--sm" data-act="hide" type="button">${row.hidden ? 'Show' : 'Hide'}</button>
       <button class="btn btn--ghost btn--sm" data-act="del" type="button">Delete</button>`;
     div.querySelector('.admin-item__name')!.textContent = d.name ?? row.slug;
-    div.querySelector('p + p')!.textContent = `/frames/${row.slug} · ${(d.slots ?? []).length} photos · ${d.category ?? ''}`;
+    const cats = Array.isArray(d.categories) && d.categories.length ? d.categories.join(', ') : (d.category ?? '');
+    div.querySelector('p + p')!.textContent = `/frames/${row.slug} · ${(d.slots ?? []).length} photos · ${cats}`;
     div.querySelector('[data-act=edit]')!.addEventListener('click', () => openTplDialog(row));
     div.querySelector('[data-act=hide]')!.addEventListener('click', async () => {
       api('PATCH', `templates/${encodeURIComponent(row.id)}`, { hidden: !row.hidden }).then(loadAll).catch(fail);

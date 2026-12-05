@@ -4,6 +4,7 @@ import TemplateCard from '../components/TemplateCard.astro';
 import HeroSlideshow from '../components/HeroSlideshow.astro';
 import WallChips from '../components/WallChips.astro';
 import { content } from '../lib/content';
+import { orderedCategories } from '../lib/categories';
 import { site } from '../config/site';
 
 const featured = content.templates.slice(0, 4);
@@ -36,7 +37,7 @@ const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 
       </ul>
     </div>
     <div class="hero__stage">
-      <HeroSlideshow templates={content.templates} />
+      <HeroSlideshow templates={content.templates} categories={orderedCategories(content.templates, content.settings.categories)} />
       <div class="hero__stage-foot">
         <WallChips />
         <span class="sample-note">Sample photos shown</span>

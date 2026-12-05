@@ -1,6 +1,7 @@
 ---
 import type { FrameTemplate } from '../lib/templates';
 import { formatINR, priceRange } from '../lib/templates';
+import { categoriesOf } from '../lib/categories';
 import TemplatePreview from './TemplatePreview.astro';
 import Hung from './Hung.astro';
 
@@ -22,7 +23,7 @@ const landscape = t.aspect.w > t.aspect.h;
   )}
   <div>
     <div class="tcard__name">{t.name}</div>
-    <div class="tcard__meta">{t.slots.length} photo{t.slots.length > 1 ? 's' : ''} · {t.category}</div>
+    <div class="tcard__meta">{t.slots.length} photo{t.slots.length > 1 ? 's' : ''} · {categoriesOf(t)[0]}</div>
     <div class="tcard__price">From {formatINR(range.min)}</div>
   </div>
 </a>

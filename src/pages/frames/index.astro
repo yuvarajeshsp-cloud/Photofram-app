@@ -1,29 +1,40 @@
 ---
+// Layouts page: one row per category, each with at least ten themed samples.
+// The categories and their order come from admin (Brand & shop details).
 import Base from '../../layouts/Base.astro';
-import TemplateCard from '../../components/TemplateCard.astro';
+import SampleCard from '../../components/SampleCard.astro';
 import WallChips from '../../components/WallChips.astro';
 import { content } from '../../lib/content';
+import { categorySlug, orderedCategories } from '../../lib/categories';
+import { slidesByCategory } from '../../lib/slides';
 
-const categories = [...new Set(content.templates.map((t) => t.category))];
+const groups = slidesByCategory(content.templates, orderedCategories(content.templates, content.settings.categories));
+const names = groups.map((g) => g.category).join(', ');
 ---
 
-<Base title="Frame Layouts" description="All personalised photo frame layouts: collages, heart frames and single photo frames, shown on your wall.">
+<Base title="Frame Layouts" description={`Personalised photo frame layouts for every occasion: ${names}. See each one on your wall before you order.`}>
   <section class="container page-head">
     <h1>Frame layouts</h1>
     <p class="section__intro" style="margin-bottom:20px">
       Every layout has its photo spots set by us; you add the photos and words. Prices include the frame. Shipping is free above ₹{content.settings.shipping.free_above}.
     </p>
+    <nav class="cat-nav" aria-label="Categories">
+      {groups.map((g) => <a class="cat-nav__link" href={`#${categorySlug(g.category)}`}>{g.category}</a>)}
+    </nav>
     <WallChips />
   </section>
-  {categories.map((cat) => (
-    <section class="container" style="padding-top:40px">
-      <h2>{cat}</h2>
-      <div class="tgrid" style="margin-top:18px">
-        {content.templates.filter((t) => t.category === cat).map((t) => <TemplateCard template={t} />)}
+  {groups.map((g) => (
+    <section class="container cat-row" id={categorySlug(g.category)} aria-labelledby={`${categorySlug(g.category)}-h`}>
+      <div class="cat-row__head">
+        <h2 id={`${categorySlug(g.category)}-h`}>{g.category}</h2>
+        <span class="cat-row__count">{g.slides.length} samples</span>
+      </div>
+      <div class="cat-row__track">
+        {g.slides.map((s) => <SampleCard sample={s} />)}
       </div>
     </section>
   ))}
-  <div class="container"><p class="sample-note" style="margin:16px 0 0">Previews use sample photos; yours replace them in the editor.</p>
+  <div class="container"><p class="sample-note" style="margin:20px 0 0">Previews use sample photos and words; yours replace them in the editor.</p>
   </div>
   <div style="height:64px"></div>
 </Base>

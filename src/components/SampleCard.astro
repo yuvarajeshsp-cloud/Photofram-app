@@ -1,0 +1,30 @@
+---
+// One themed sample on the Layouts page: the layout hanging on the visitor's
+// wall in a given finish, with category-themed sample photos and words.
+import type { Slide } from '../lib/slides';
+import { formatINR } from '../lib/templates';
+import TemplatePreview from './TemplatePreview.astro';
+import Hung from './Hung.astro';
+
+interface Props {
+  sample: Slide;
+}
+const { sample: s } = Astro.props;
+const t = s.template;
+const landscape = t.aspect.w > t.aspect.h;
+---
+
+<a class="tcard scard" href={`/frames/${t.slug}`} data-stat-view={t.slug}>
+  {t.preview ? (
+    <img class="tcard__img" src={t.preview} alt={t.name} loading="lazy" />
+  ) : (
+    <div class:list={['tcard__wall', 'wall', { 'is-landscape': landscape }]}>
+      <Hung><TemplatePreview template={t} finish={s.finish.color} photoOffset={s.photoOffset} photos={s.theme.photos} lines={s.theme.lines} /></Hung>
+    </div>
+  )}
+  <div>
+    <div class="tcard__name">{t.name}</div>
+    <div class="tcard__meta">{s.finish.label} · {s.size}</div>
+    {s.price != null && <div class="tcard__price">{formatINR(s.price)}</div>}
+  </div>
+</a>

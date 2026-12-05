@@ -52,6 +52,10 @@
               <input type="file" name="logo_file" accept="image/*" />
               <span id="logo-now" class="muted" style="font-size:0.85rem"></span>
             </label>
+            <label class="admin-field admin-field--wide">Layout categories (one per line, in the order shown on the site)
+              <textarea name="categories" rows="6" style="font-family:inherit;font-size:0.95rem"></textarea>
+              <span class="muted" style="font-size:0.85rem">Pick a layout's categories when you edit it under Frame templates.</span>
+            </label>
             <label class="admin-field">Announcement bar <input name="announcement" /></label>
             <label class="admin-field">Opening hours <input name="hours" /></label>
             <label class="admin-field">Flat shipping fee (₹) <input name="ship_flat" type="number" min="0" /></label>
@@ -112,8 +116,10 @@
       <form id="tpl-form" class="admin-grid" method="dialog">
         <label class="admin-field">Name <input name="name" required /></label>
         <label class="admin-field">Slug (web address) <input name="slug" pattern="[a-z0-9-]+" required /></label>
-        <label class="admin-field">Category <input name="category" list="tpl-cats" required /></label>
-        <datalist id="tpl-cats"><option value="Collage"></option><option value="Single photo"></option></datalist>
+        <fieldset class="admin-field admin-field--wide" id="tpl-cats" style="border:0;padding:0;margin:0">
+          <legend style="padding:0;margin-bottom:6px">Categories (tick every one it belongs to)</legend>
+          <div id="tpl-cat-list" style="display:flex;flex-wrap:wrap;gap:8px 18px"></div>
+        </fieldset>
         <label class="admin-field">Catalog image (optional) <input type="file" name="preview_file" accept="image/*" /></label>
         <label class="admin-field admin-field--wide">Description <textarea name="description" style="font-family:inherit;font-size:0.95rem;min-height:70px"></textarea></label>
         <label class="admin-field admin-field--wide">
