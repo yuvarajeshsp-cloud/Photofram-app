@@ -44,5 +44,53 @@
     "Wall Decor",
     "Devotional"
   ],
-  "category_descriptions": {}
+  "category_descriptions": {},
+  "quality": {
+    "heading": "Quality & Craftsmanship Standards",
+    "intro": "What goes into every Framore frame, from the print to your doorstep.",
+    "items": [
+      {
+        "id": "print",
+        "title": "Premium print quality",
+        "text": "Fade-resistant prints that keep your memories vibrant and sharp over time.",
+        "image": ""
+      },
+      {
+        "id": "backing",
+        "title": "Heavy-duty MDF backing",
+        "text": "Thick, durable wood backing that gives far more strength than standard frames.",
+        "image": ""
+      },
+      {
+        "id": "frames",
+        "title": "Custom frame varieties",
+        "text": "Multiple border designs to match every style and room.",
+        "image": ""
+      },
+      {
+        "id": "wall",
+        "title": "Realistic wall preview",
+        "text": "See your frame against your own wall colour before you order.",
+        "image": ""
+      },
+      {
+        "id": "ar",
+        "title": "Advanced AR visualisation",
+        "text": "Place your frame in your room with augmented reality, at its true size.",
+        "image": ""
+      },
+      {
+        "id": "mounting",
+        "title": "Precision mounting hardware",
+        "text": "Secure fixtures and wall buffers keep frames hanging straight and protect your walls.",
+        "image": ""
+      },
+      {
+        "id": "delivery",
+        "title": "Secure nationwide delivery",
+        "text": "Corrugated boxes with thermocol cushioning for safe transit across India.",
+        "image": ""
+      }
+    ]
+  }
 }

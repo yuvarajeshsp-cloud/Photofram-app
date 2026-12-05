@@ -65,6 +65,8 @@ export async function readContent(db: D1Like): Promise<Content> {
       ...saved,
       colors: { ...localSettings.colors, ...saved.colors },
       colors_blush: { ...localSettings.colors_blush, ...saved.colors_blush },
+      // The quality section is replaced as a whole once the owner saves it.
+      quality: saved.quality && Array.isArray(saved.quality.items) ? { ...localSettings.quality, ...saved.quality } : localSettings.quality,
       address: { ...localSettings.address, ...saved.address },
       shipping: { ...localSettings.shipping, ...saved.shipping },
     },

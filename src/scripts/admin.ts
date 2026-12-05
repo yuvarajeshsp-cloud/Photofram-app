@@ -3,6 +3,7 @@
 // Access signs people in before the page loads, and the Worker checks the
 // Access token on every request; this script just gives the API a friendly face.
 import localTemplates from '../data/templates.json';
+import localSettings from '../data/settings.json';
 import { slotPath, type FrameTemplate } from '../lib/templates';
 import { DEFAULT_CATEGORIES } from '../lib/categories';
 
@@ -60,6 +61,7 @@ async function loadAll() {
   if (res.siteUrl) ($('#view-site') as HTMLAnchorElement).href = res.siteUrl;
   $('#who').textContent = res.email ? `Signed in as ${res.email}` : '';
   fillSettingsForm();
+  fillQuality();
   renderItems();
   renderTemplates();
 }
@@ -400,3 +402,115 @@ $('#faq-form').addEventListener('submit', async (e) => {
 });
 
 loadAll().catch(fail);
+
+// ---------- quality & craftsmanship ----------
+
+type QualityItem = { id: string; title: string; text: string; image: string };
+const qForm = $('#quality-form') as unknown as HTMLFormElement;
+let qualityItems: QualityItem[] = [];
+// Photos picked but not uploaded yet, by item id (uploaded on save).
+const pendingPhotos = new Map<string, File>();
+
+function fillQuality() {
+  const q = settings.quality && Array.isArray(settings.quality.items) ? settings.quality : localSettings.quality;
+  (qForm.elements as any).heading.value = q.heading ?? '';
+  (qForm.elements as any).intro.value = q.intro ?? '';
+  qualityItems = q.items.map((i: any) => ({ id: String(i.id || crypto.randomUUID()), title: i.title ?? '', text: i.text ?? '', image: i.image ?? '' }));
+  pendingPhotos.clear();
+  renderQuality();
+}
+
+function renderQuality() {
+  const list = $('#quality-list');
+  list.innerHTML = '';
+  qualityItems.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'admin-item';
+    row.style.cssText = 'align-items:flex-start;gap:14px';
+    const pending = pendingPhotos.get(item.id);
+    const thumbSrc = pending ? URL.createObjectURL(pending) : item.image;
+    row.innerHTML = `
+      <div style="width:88px;flex:none">
+        <div class="q-thumb" style="width:88px;height:66px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2) center/cover no-repeat;display:grid;place-items:center;font-size:0.75rem;color:var(--muted)"></div>
+      </div>
+      <div class="admin-item__body" style="display:grid;gap:8px;flex:1;min-width:0">
+        <input class="q-title" placeholder="Title" style="font:inherit;font-weight:600;border:1px solid var(--line);border-radius:8px;padding:7px 10px" />
+        <textarea class="q-text" rows="2" placeholder="Short description" style="font:inherit;font-size:0.92rem;border:1px solid var(--line);border-radius:8px;padding:7px 10px"></textarea>
+        <div class="admin-actions" style="gap:6px;flex-wrap:wrap">
+          <label class="btn btn--ghost btn--sm" style="cursor:pointer">Choose photo<input class="q-file" type="file" accept="image/*" hidden /></label>
+          <button type="button" class="btn btn--ghost btn--sm" data-act="nophoto">Remove photo</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-act="up" aria-label="Move up">Up</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-act="down" aria-label="Move down">Down</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-act="del">Delete point</button>
+        </div>
+      </div>`;
+    const thumb = row.querySelector<HTMLElement>('.q-thumb')!;
+    if (thumbSrc) thumb.style.backgroundImage = `url("${thumbSrc}")`;
+    else thumb.textContent = 'Icon';
+    const title = row.querySelector<HTMLInputElement>('.q-title')!;
+    const text = row.querySelector<HTMLTextAreaElement>('.q-text')!;
+    title.value = item.title;
+    text.value = item.text;
+    title.addEventListener('input', () => (item.title = title.value));
+    text.addEventListener('input', () => (item.text = text.value));
+    row.querySelector<HTMLInputElement>('.q-file')!.addEventListener('change', (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        pendingPhotos.set(item.id, file);
+        renderQuality();
+      }
+    });
+    row.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const act = b.dataset.act;
+        if (act === 'nophoto') {
+          item.image = '';
+          pendingPhotos.delete(item.id);
+        } else if (act === 'up' && idx > 0) {
+          [qualityItems[idx - 1], qualityItems[idx]] = [qualityItems[idx], qualityItems[idx - 1]];
+        } else if (act === 'down' && idx < qualityItems.length - 1) {
+          [qualityItems[idx + 1], qualityItems[idx]] = [qualityItems[idx], qualityItems[idx + 1]];
+        } else if (act === 'del') {
+          if (!confirm(`Delete "${item.title || 'this point'}"?`)) return;
+          qualityItems.splice(idx, 1);
+          pendingPhotos.delete(item.id);
+        }
+        renderQuality();
+      }),
+    );
+    list.append(row);
+  });
+}
+
+$('#quality-add').addEventListener('click', () => {
+  qualityItems.push({ id: crypto.randomUUID(), title: '', text: '', image: '' });
+  renderQuality();
+  ($('#quality-list').lastElementChild?.querySelector('.q-title') as HTMLInputElement | null)?.focus();
+});
+
+qForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    for (const item of qualityItems) {
+      const file = pendingPhotos.get(item.id);
+      if (file) item.image = await uploadMedia(file, `quality-${item.id.slice(0, 12)}`);
+    }
+    pendingPhotos.clear();
+    const f = qForm.elements as any;
+    settings = {
+      ...settings,
+      quality: {
+        heading: f.heading.value.trim(),
+        intro: f.intro.value.trim(),
+        items: qualityItems
+          .map((i) => ({ id: i.id, title: i.title.trim(), text: i.text.trim(), image: i.image }))
+          .filter((i) => i.title),
+      },
+    };
+    await api('PUT', 'settings', settings);
+    fillQuality();
+    say('Quality section saved. It is live on the site now.');
+  } catch (err) {
+    fail(err);
+  }
+});

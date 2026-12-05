@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import CategoryTile from '../components/CategoryTile.astro';
+import QualitySection from '../components/QualitySection.astro';
 import HeroSlideshow from '../components/HeroSlideshow.astro';
 import WallChips from '../components/WallChips.astro';
 import { content } from '../lib/content';
@@ -71,6 +72,8 @@ const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 
       </ol>
     </div>
   </section>
+
+  <QualitySection />
 
   {content.reviews.length > 0 && (
     <section class="section section--tint">

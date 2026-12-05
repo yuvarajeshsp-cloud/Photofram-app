@@ -545,3 +545,21 @@ html:active-view-transition-type(slide-back)::view-transition-new(root) { animat
 .menu__panel .look { margin-top: 16px; color: var(--ink); }
 .menu__panel .look__opts { background: var(--surface-2); border-color: var(--line); }
 .menu__panel .look__btn[aria-pressed='true'] { box-shadow: 0 1px 3px rgb(17 24 39 / 0.12); }
+
+/* Quality & craftsmanship (home): photo or drawn icon, then title and text */
+.quality__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 18px; }
+.qcard { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.qcard__img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: var(--surface-2); }
+.qcard__icon { aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--gold-tint); color: var(--ink); }
+.qcard__icon svg { width: 56px; height: 56px; }
+.qcard__body { padding: 16px 18px 20px; }
+.qcard h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.qcard p { margin: 0; color: var(--ink-soft); font-size: 0.93rem; line-height: 1.5; }
+@media (max-width: 560px) {
+  /* Phones: compact rows, picture on the left. */
+  .quality__grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .qcard { grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: none; align-items: stretch; }
+  .qcard__img, .qcard__icon { aspect-ratio: auto; height: 100%; min-height: 104px; }
+  .qcard__icon svg { width: 40px; height: 40px; }
+  .qcard__body { padding: 12px 14px; align-self: center; }
+}
