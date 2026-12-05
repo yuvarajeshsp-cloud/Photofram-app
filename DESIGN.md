@@ -1,16 +1,21 @@
 ---
-name: Photofram
+name: Framore
 description: A calm gift store whose one dramatic idea is the wall.
 colors:
-  accent: "#2346d8"
-  accent-hover: "#1b37b0"
-  accent-tint: "#eef2ff"
+  accent: "#b81d24"
+  accent-hover: "#961820"
+  accent-tint: "#fbeaea"
   bg: "#ffffff"
-  surface-2: "#f6f7f9"
-  ink: "#111827"
-  ink-soft: "#4b5563"
-  muted: "#6b7280"
-  line: "#e5e7eb"
+  surface-2: "#f4f4f9"
+  ink: "#0f2547"
+  text: "#2b2d42"
+  ink-soft: "#4a4e69"
+  muted: "#6b6e80"
+  line: "#e3e4ec"
+  gold: "#d4a373"
+  blush-accent: "#d6365a"
+  blush-bg: "#fff5f6"
+  blush-gold: "#e2b78c"
   whatsapp: "#128c4a"
   wall-mint: "#8fd3b6"
   wall-sky: "#8ccbeb"
@@ -82,7 +87,7 @@ components:
     height: "46px"
 ---
 
-# Design System: Photofram
+# Design System: Framore
 
 ## Overview
 
@@ -92,20 +97,27 @@ Mode: Persuade on home and catalog, Operate on the customizer and admin. Operate
 
 ## Colors
 
-### Primary
-- **Accent** `#2346d8`: primary buttons, links, selection, focus rings, selected choices. Owner-configurable in /admin (with **Accent hover** `#1b37b0` and **Accent tint** `#eef2ff`).
+Brand: Framore (logo in `public/brand/`, the "O" is a stack of frames). Two looks share one layout; the visitor's look is set on `html[data-look]`.
 
-### Neutral
-- **Bg** `#ffffff` page ground (configurable), **Surface 2** `#f6f7f9` tinted sections, footer and preview stage.
-- **Ink** `#111827` text, **Ink soft** `#4b5563` secondary text, **Muted** `#6b7280` meta, **Line** `#e5e7eb` hairlines.
+### Classic (default)
+- **Deep Navy** `#0F2547` (`--ink`): headings, the announcement bar and the footer band (the brand's 30%).
+- **Rich Crimson** `#B81D24` (`--accent`): primary buttons, links, selection, accent words in headings (`.hl`). Owner-configurable in admin with hover `#961820` and tint `#FBEAEA`.
+- **Burnt Gold** `#D4A373` (`--gold`): small highlights only (hero fact icons, category tile arrows on a gold tint). Never text.
+- **Slate Charcoal** `#2B2D42` (`--text`): body text. **Off-white** `#F4F4F9` (`--surface-2`): tinted sections. White page ground (60%).
+
+### Blush (for visitors who choose it, or arrive from a `?look=blush` link)
+- Navy `#0F2547` stays the heading colour; **coral** for actions, deepened from `#FF5A76` to `#D6365A` so white button text and links stay readable; **champagne** `#E2B78C` highlights; **blush cream** `#FFF5F6` ground; espresso `#1C1A27` body text. Owner-configurable in admin.
+
+### How the look is chosen
+We never guess a visitor's gender. Order: a `?look=` link (ads aimed at women link with `?look=blush`), then the visitor's own choice in the footer / phone-menu "Site colours" switch (kept on their device), then the shop default set in admin.
+
+### Neutral and walls
 - **WhatsApp** `#128c4a`: only the order action and WhatsApp links.
-
-### Walls
-Mint `#8fd3b6`, Sky `#8ccbeb`, Salmon `#f2ae9f`, White `#f1eee6`, each with a darker dado. Walls are the only saturated fields on the page.
+- Walls: Mint `#8fd3b6`, Sky `#8ccbeb`, Salmon `#f2ae9f`, White `#f1eee6`, each with a darker dado. Walls are the only saturated fields on the page.
 
 ### Named Rules
 - **The One Accent Rule.** The accent marks action and selection only; walls carry the colour, never decoration.
-- **Admin owns the brand.** Accent, hover, tint and background come from /admin via `:root:root` overrides; never hard-code them.
+- **Admin owns the brand.** Accent, hover, tint and background for both looks come from admin via `:root:root` overrides; never hard-code them.
 
 ## Typography
 

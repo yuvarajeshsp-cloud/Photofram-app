@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Photofram site admin (Worker photofram-admin). Cloudflare Access signs
+<!-- Framore site admin (Worker photofram-admin). Cloudflare Access signs
      people in before this page loads; saves go live on the public site at once. -->
 <html lang="en">
   <head>
@@ -48,6 +48,21 @@
                 <label class="admin-color"><input type="color" name="color_background" /> Page background</label>
               </div>
             </div>
+            <div class="admin-field admin-field--wide">
+              Blush look colours (for visitors who choose Blush, or arrive from a link ending in ?look=blush)
+              <div class="admin-colors">
+                <label class="admin-color"><input type="color" name="blush_primary" /> Buttons &amp; links</label>
+                <label class="admin-color"><input type="color" name="blush_primary_hover" /> Button hover</label>
+                <label class="admin-color"><input type="color" name="blush_tint" /> Soft highlight</label>
+                <label class="admin-color"><input type="color" name="blush_background" /> Page background</label>
+              </div>
+            </div>
+            <label class="admin-field">Look for new visitors
+              <select name="default_look">
+                <option value="classic">Classic (navy &amp; crimson)</option>
+                <option value="blush">Blush (rose &amp; coral)</option>
+              </select>
+            </label>
             <label class="admin-field admin-field--wide">Logo
               <input type="file" name="logo_file" accept="image/*" />
               <span id="logo-now" class="muted" style="font-size:0.85rem"></span>

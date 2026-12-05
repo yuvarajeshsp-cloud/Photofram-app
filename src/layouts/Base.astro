@@ -4,6 +4,7 @@ import '../styles/site.css';
 import ConsentBanner from '@rajesh-hub/web-growth/components/ConsentBanner.astro';
 import WhatsAppFloat from '@rajesh-hub/web-growth/components/WhatsAppFloat.astro';
 import { site } from '../config/site';
+import LookSwitch from '../components/LookSwitch.astro';
 import { WALLS, WALL_STORAGE_KEY } from '../lib/templates';
 
 interface Props {
@@ -12,10 +13,15 @@ interface Props {
 }
 const { title, description } = Astro.props;
 
-// Brand colours come from /admin (site.colors) and override the defaults in
-// site.css; :root:root outranks the stylesheet's :root regardless of order.
-const c = site.colors;
-const brandVars = `:root:root{--accent:${c.primary};--accent-hover:${c.primary_hover};--accent-tint:${c.tint};--bg:${c.background};}`;
+// Brand colours come from admin (site.colors for the Classic look,
+// site.colorsBlush for the Blush look) and override the defaults in site.css.
+// :root:root outranks the stylesheet's :root; the Blush selector outranks both.
+const hex = (v: unknown, fallback: string) => (typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v.trim()) ? v.trim() : fallback);
+const vars = (c: Record<string, unknown> | undefined, d: Record<string, string>) =>
+  `--accent:${hex(c?.primary, d.primary)};--accent-hover:${hex(c?.primary_hover, d.primary_hover)};--accent-tint:${hex(c?.tint, d.tint)};--bg:${hex(c?.background, d.background)};`;
+const brandVars =
+  `:root:root{${vars(site.colors, { primary: '#b81d24', primary_hover: '#961820', tint: '#fbeaea', background: '#ffffff' })}}` +
+  `:root:root[data-look='blush']{${vars(site.colorsBlush, { primary: '#d6365a', primary_hover: '#b92a4b', tint: '#ffe3e8', background: '#fff5f6' })}}`;
 
 const nav = [
   { href: '/frames', label: 'Layouts' },
@@ -27,13 +33,15 @@ const nav = [
 const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, dado: w.dado })));
 ---
 
-<html lang="en">
+<html lang="en" data-look={site.defaultLook}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title ? `${title} | ${site.name}` : site.name}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/png" href="/brand/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Great+Vibes&display=swap" />
@@ -51,6 +59,9 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
         addEventListener('pagereveal', (e) => {
           const vt = e.viewTransition;
           if (!vt) return;
+          // A skipped transition rejects these; nothing to report.
+          vt.ready.catch(() => {});
+          vt.finished.catch(() => {});
           let from = '';
           try { from = sessionStorage.getItem(KEY) || ''; } catch {}
           const to = location.pathname;
@@ -63,6 +74,32 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
           if (!back && isCat(from) && (to === '/' || to === '/frames')) back = true;
           vt.types.add(back ? 'slide-back' : 'slide-forward');
         });
+      })();
+    </script>
+    <script is:inline define:vars={{ defaultLook: site.defaultLook }}>
+      // Colour look: Classic or Blush. We never guess who the visitor is.
+      // Order: a ?look= link (for example from an ad aimed at women:
+      // ?look=blush), then the visitor's own choice from the switch in the
+      // footer or menu (kept on this device), then the shop default (admin).
+      (() => {
+        const norm = (v) => (v === 'blush' || v === 'her' ? 'blush' : v === 'classic' ? 'classic' : '');
+        let look = '';
+        try {
+          const q = new URLSearchParams(location.search);
+          look = norm((q.get('look') || q.get('for') || '').toLowerCase());
+          if (look) {
+            localStorage.setItem('pf-look', look);
+            // Drop the parameter so a reload keeps the visitor's later choice.
+            q.delete('look');
+            q.delete('for');
+            const rest = q.toString();
+            history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+          } else look = norm(localStorage.getItem('pf-look') || '');
+        } catch {}
+        look = look || defaultLook;
+        document.documentElement.dataset.look = look;
+        const tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', look === 'blush' ? '#fff5f6' : '#ffffff');
       })();
     </script>
     <script is:inline define:vars={{ walls: wallsJson, key: WALL_STORAGE_KEY }}>
@@ -107,6 +144,7 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
           <div class="menu__panel">
             {nav.map((item) => <a href={item.href}>{item.label}</a>)}
             <a class="btn btn--primary" href="/frames">Create your frame</a>
+            <LookSwitch />
           </div>
         </details>
       </div>
@@ -150,7 +188,10 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
             </ul>
           </div>
         </div>
-        <div class="site-footer__fine">© {new Date().getFullYear()} {site.name}. All rights reserved.</div>
+        <div class="site-footer__fine">
+          <span>© {new Date().getFullYear()} {site.name}. All rights reserved.</span>
+          <LookSwitch />
+        </div>
       </div>
     </footer>
     {site.whatsapp && (
@@ -170,6 +211,23 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
       initShortlist();
       initStats();
       initWallChips();
+
+      // Classic / Blush switch: remember the visitor's own choice on this device.
+      const syncLook = () => {
+        const look = document.documentElement.dataset.look;
+        document.querySelectorAll<HTMLButtonElement>('[data-look-choice]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.lookChoice === look)),
+        );
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', look === 'blush' ? '#fff5f6' : '#ffffff');
+      };
+      document.querySelectorAll<HTMLButtonElement>('[data-look-choice]').forEach((b) =>
+        b.addEventListener('click', () => {
+          document.documentElement.dataset.look = b.dataset.lookChoice!;
+          try { localStorage.setItem('pf-look', b.dataset.lookChoice!); } catch {}
+          syncLook();
+        }),
+      );
+      syncLook();
 
       // Close the phone menu after choosing a link, and keep its panel under the header.
       const menu = document.querySelector<HTMLDetailsElement>('.menu');

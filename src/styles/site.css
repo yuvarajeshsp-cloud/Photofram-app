@@ -1,17 +1,23 @@
-/* Photofram on top of @rajesh-hub/tokens web.css. The hub's variables are
-   re-pointed here; brand colours from /admin override --accent,
-   --accent-hover, --accent-tint and --bg (see Base.astro). */
+/* Framore on top of @rajesh-hub/tokens web.css. The hub's variables are
+   re-pointed here; brand colours from admin override --accent,
+   --accent-hover, --accent-tint and --bg (see Base.astro).
+   Two looks: Classic (navy, crimson, burnt gold on off-white) and Blush
+   (navy, coral, champagne on blush cream), chosen per visitor; see
+   html[data-look] below and the look script in Base.astro. */
 
 :root {
   --bg: #ffffff;
-  --surface-2: #f6f7f9;
-  --ink: #111827;
-  --ink-soft: #4b5563;
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --accent: #2346d8;
-  --accent-hover: #1b37b0;
-  --accent-tint: #eef2ff;
+  --surface-2: #f4f4f9;
+  --ink: #0f2547;
+  --text: #2b2d42;
+  --ink-soft: #4a4e69;
+  --muted: #6b6e80;
+  --line: #e3e4ec;
+  --accent: #b81d24;
+  --accent-hover: #961820;
+  --accent-tint: #fbeaea;
+  --gold: #d4a373;
+  --gold-tint: #f6ece1;
   --whatsapp: #128c4a;
   --whatsapp-hover: #0e7a40;
   --danger: #b42318;
@@ -43,7 +49,7 @@ body {
   font-family: var(--font);
   font-size: 1rem;
   line-height: 1.6;
-  color: var(--ink);
+  color: var(--text);
   background: var(--bg);
   font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
@@ -85,12 +91,13 @@ a:hover { color: var(--accent-hover); }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* Announcement + header */
-.announce { background: var(--ink); color: #f3f4f6; text-align: center; font-size: 0.85rem; padding: 7px 16px; }
+.announce { background: var(--ink); color: #f4f4f9; text-align: center; font-size: 0.85rem; padding: 7px 16px; }
 .site-header { background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 50; }
 .site-header__row { display: flex; align-items: center; gap: 28px; min-height: 66px; }
 .brand { text-decoration: none; color: var(--ink); font-weight: 700; font-size: 1.3rem; letter-spacing: -0.03em; display: inline-flex; align-items: center; gap: 10px; }
 .brand:hover { color: var(--ink); }
-.brand img { height: 36px; width: auto; }
+.brand img { height: 34px; width: auto; display: block; }
+@media (max-width: 560px) { .brand img { height: 28px; } }
 .site-nav { display: flex; gap: 24px; margin-left: auto; }
 .site-nav a { text-decoration: none; color: var(--ink-soft); font-weight: 500; font-size: 0.95rem; }
 .site-nav a:hover, .site-nav a[aria-current='page'] { color: var(--ink); }
@@ -132,7 +139,7 @@ a:hover { color: var(--accent-hover); }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 5vw, 64px); align-items: center; padding-block: clamp(40px, 6vw, 72px) clamp(48px, 7vw, 88px); }
 .hero__facts { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 28px; color: var(--ink-soft); font-size: 0.95rem; list-style: none; padding: 0; }
 .hero__facts li { display: inline-flex; align-items: center; gap: 8px; }
-.hero__facts svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.hero__facts svg { width: 18px; height: 18px; color: var(--gold); flex: none; }
 .hero__stage { display: grid; gap: 14px; min-width: 0; }
 .hero__wall { border-radius: var(--radius-lg); aspect-ratio: 5 / 4.4; display: grid; place-items: center; padding: 11% 0 13%; }
 .hero__wall .hung { width: 33%; z-index: 1; }
@@ -191,15 +198,16 @@ a:hover { color: var(--accent-hover); }
 .band h2 { margin: 0 0 6px; }
 .band p { margin: 0; color: var(--ink-soft); max-width: 52ch; }
 
-/* Footer */
-.site-footer { border-top: 1px solid var(--line); background: var(--surface-2); padding: 56px 0 28px; margin-top: 24px; }
+/* Footer: deep navy band (the brand's 30%) */
+.site-footer { background: var(--ink); color: rgb(244 244 249 / 0.78); padding: 56px 0 28px; margin-top: 24px; }
 .site-footer__grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 32px; }
-.site-footer h3 { font-size: 0.95rem; margin-bottom: 12px; }
+.site-footer h3 { font-size: 0.95rem; margin-bottom: 12px; color: #fff; }
+.site-footer .brand, .site-footer .brand:hover { color: #fff; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.site-footer a { color: var(--ink-soft); text-decoration: none; }
-.site-footer a:hover { color: var(--ink); }
-.site-footer p { color: var(--ink-soft); margin: 0 0 8px; font-size: 0.95rem; }
-.site-footer__fine { border-top: 1px solid var(--line); margin-top: 36px; padding-top: 18px; font-size: 0.85rem; color: var(--muted); }
+.site-footer a { color: rgb(244 244 249 / 0.78); text-decoration: none; }
+.site-footer a:hover { color: #fff; }
+.site-footer p { color: rgb(244 244 249 / 0.78); margin: 0 0 8px; font-size: 0.95rem; }
+.site-footer__fine { border-top: 1px solid rgb(244 244 249 / 0.16); margin-top: 36px; padding-top: 18px; font-size: 0.85rem; color: rgb(244 244 249 / 0.6); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 @media (max-width: 760px) { .site-footer__grid { grid-template-columns: 1fr 1fr; } .site-footer__grid > :first-child { grid-column: 1 / -1; } }
 
 /* Prose pages */
@@ -498,3 +506,42 @@ html:active-view-transition-type(slide-back)::view-transition-new(root) { animat
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Brand highlight: a word or two of a heading in the accent colour */
+.hl { color: var(--accent); }
+
+/* Category tile arrow in burnt gold, accent on hover */
+.ctile__go { background: var(--gold-tint); color: var(--ink); }
+
+/* Blush look (image 3): navy, coral, champagne on blush cream.
+   The four admin colours for it are written by Base.astro with the same
+   selector, after this file, so the owner's choice wins. Coral for buttons
+   and links is deepened to #d6365a so white text and links stay readable. */
+:root:root[data-look='blush'] {
+  --bg: #fff5f6;
+  --surface-2: #fdecee;
+  --ink: #0f2547;
+  --text: #1c1a27;
+  --ink-soft: #5a5566;
+  --muted: #7a7484;
+  --line: #f1d9dc;
+  --accent: #d6365a;
+  --accent-hover: #b92a4b;
+  --accent-tint: #ffe3e8;
+  --gold: #e2b78c;
+  --gold-tint: #f8eadb;
+  --rose: #e59a9a;
+}
+
+/* Look switch (footer and phone menu) */
+.look { display: inline-flex; align-items: center; gap: 10px; }
+.look__label { font-size: 0.85rem; }
+.look__opts { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgb(255 255 255 / 0.1); border: 1px solid rgb(255 255 255 / 0.18); }
+.look__btn { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; font-weight: 600; padding: 6px 12px 6px 8px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+.look__btn[aria-pressed='true'] { background: #fff; color: #0f2547; }
+.look__dot { width: 16px; height: 16px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.9); }
+.look__dot--classic { background: linear-gradient(135deg, #0f2547 50%, #b81d24 50%); }
+.look__dot--blush { background: linear-gradient(135deg, #e59a9a 50%, #ff5a76 50%); }
+.menu__panel .look { margin-top: 16px; color: var(--ink); }
+.menu__panel .look__opts { background: var(--surface-2); border-color: var(--line); }
+.menu__panel .look__btn[aria-pressed='true'] { box-shadow: 0 1px 3px rgb(17 24 39 / 0.12); }

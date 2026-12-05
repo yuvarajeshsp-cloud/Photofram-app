@@ -36,7 +36,7 @@ The preview is the product: the customer's real photos in the real layout, cropp
 
 ## Brand Commitments
 
-- Brand name is currently "PhotoFram" (placeholder until the owner sets it in admin).
+- Brand: **Framore**, with the frame-stack logo in `public/brand/` (editable in admin). Two colour looks: Classic (navy, crimson, burnt gold) and Blush (navy, coral, champagne) for visitors who choose it or arrive from `?look=blush` ad links. The site never guesses a visitor's gender.
 - Owner's direction (Nov 2026): clean, elegant storefront in the modern gift-store standard, with a "see it on your wall" preview as the signature.
 
 ## Evidence on Hand

@@ -1,4 +1,4 @@
-# Photofram — personalized photo frame shop
+# Framore — personalised photo frame shop
 
 An [Astro](https://astro.build) website where customers pick a frame
 template, upload photos into its pre-defined slots, watch a **live canvas
@@ -7,8 +7,9 @@ by made-to-order frame shops; all branding, templates and copy are our own.
 
 Built from **rajesh-hub** (`templates/site`, `@rajesh-hub/tokens`,
 `@rajesh-hub/web-growth` — vendored in `packages/`). Runs entirely on
-Cloudflare.
+Cloudflare. (The repo and Cloudflare resources keep the original `photofram` names.)
 
+- **Brand and looks:** Framore logo and icons in `public/brand/`. Two colour looks, Classic and Blush (see `DESIGN.md`). A link with `?look=blush` (for example from ads aimed at women) opens the Blush look; visitors can switch in the footer or phone menu; the default is set in admin.
 - **Pages:** Home, Frame templates (catalog + a customizer page per
   template), How it works, FAQs, Corporate gifts, Contact, policy pages, AR
   hand-off page (`/ar`).

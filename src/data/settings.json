@@ -1,13 +1,20 @@
 {
-  "brand_name": "PhotoFram",
+  "brand_name": "Framore",
   "tagline": "Your memories, beautifully framed",
-  "logo": "",
+  "logo": "/brand/framore-logo.webp",
   "colors": {
-    "primary": "#2346d8",
-    "primary_hover": "#1b37b0",
-    "tint": "#eef2ff",
+    "primary": "#b81d24",
+    "primary_hover": "#961820",
+    "tint": "#fbeaea",
     "background": "#ffffff"
   },
+  "colors_blush": {
+    "primary": "#d6365a",
+    "primary_hover": "#b92a4b",
+    "tint": "#ffe3e8",
+    "background": "#fff5f6"
+  },
+  "default_look": "classic",
   "whatsapp": "",
   "phone_display": "",
   "instagram": "",

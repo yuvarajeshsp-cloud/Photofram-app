@@ -12,6 +12,9 @@ function fromSettings(settings: Settings, url: string) {
 
     logo: settings.logo || null,
     colors: settings.colors,
+    colorsBlush: settings.colors_blush,
+    /** Look new visitors get: 'classic' or 'blush' (admin). */
+    defaultLook: settings.default_look === 'blush' ? 'blush' : 'classic',
 
     // Digits only, with country code — used to build wa.me links.
     whatsapp: (settings.whatsapp || '').replace(/\D/g, ''),

@@ -64,6 +64,7 @@ export async function readContent(db: D1Like): Promise<Content> {
       ...localSettings,
       ...saved,
       colors: { ...localSettings.colors, ...saved.colors },
+      colors_blush: { ...localSettings.colors_blush, ...saved.colors_blush },
       address: { ...localSettings.address, ...saved.address },
       shipping: { ...localSettings.shipping, ...saved.shipping },
     },

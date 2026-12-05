@@ -88,16 +88,21 @@ const sForm = $('#settings-form') as unknown as HTMLFormElement;
 
 function fillSettingsForm() {
   const f = sForm.elements as any;
-  f.brand_name.value = settings.brand_name ?? 'PhotoFram';
+  f.brand_name.value = settings.brand_name ?? 'Framore';
   f.tagline.value = settings.tagline ?? '';
   f.whatsapp.value = settings.whatsapp ?? '';
   f.phone_display.value = settings.phone_display ?? '';
   f.instagram.value = settings.instagram ?? '';
   f.facebook_url.value = settings.facebook_url ?? '';
-  f.color_primary.value = settings.colors?.primary ?? '#2346d8';
-  f.color_primary_hover.value = settings.colors?.primary_hover ?? '#1b37b0';
-  f.color_tint.value = settings.colors?.tint ?? '#eef2ff';
+  f.color_primary.value = settings.colors?.primary ?? '#b81d24';
+  f.color_primary_hover.value = settings.colors?.primary_hover ?? '#961820';
+  f.color_tint.value = settings.colors?.tint ?? '#fbeaea';
   f.color_background.value = settings.colors?.background ?? '#ffffff';
+  f.blush_primary.value = settings.colors_blush?.primary ?? '#d6365a';
+  f.blush_primary_hover.value = settings.colors_blush?.primary_hover ?? '#b92a4b';
+  f.blush_tint.value = settings.colors_blush?.tint ?? '#ffe3e8';
+  f.blush_background.value = settings.colors_blush?.background ?? '#fff5f6';
+  f.default_look.value = settings.default_look === 'blush' ? 'blush' : 'classic';
   const descs: Record<string, string> = settings.category_descriptions ?? {};
   f.categories.value = currentCategories()
     .map((c) => (descs[c] ? `${c} | ${descs[c]}` : c))
@@ -143,6 +148,13 @@ sForm.addEventListener('submit', async (e) => {
         tint: f.color_tint.value,
         background: f.color_background.value,
       },
+      colors_blush: {
+        primary: f.blush_primary.value,
+        primary_hover: f.blush_primary_hover.value,
+        tint: f.blush_tint.value,
+        background: f.blush_background.value,
+      },
+      default_look: f.default_look.value === 'blush' ? 'blush' : 'classic',
       ...parseCategories(f.categories.value as string),
       announcement: f.announcement.value.trim(),
       hours: f.hours.value.trim(),

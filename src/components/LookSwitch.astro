@@ -1,0 +1,16 @@
+---
+// Lets any visitor pick the site's colour look. The choice is kept on their
+// device (see the look script in Base.astro); nothing is guessed about them.
+---
+
+<div class="look" role="group" aria-label="Site colours">
+  <span class="look__label">Site colours</span>
+  <span class="look__opts">
+    <button type="button" class="look__btn" data-look-choice="classic" aria-pressed="false">
+      <span class="look__dot look__dot--classic" aria-hidden="true"></span>Classic
+    </button>
+    <button type="button" class="look__btn" data-look-choice="blush" aria-pressed="false">
+      <span class="look__dot look__dot--blush" aria-hidden="true"></span>Blush
+    </button>
+  </span>
+</div>
