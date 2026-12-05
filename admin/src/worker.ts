@@ -1,4 +1,4 @@
-// Worker `photofram-admin`: serves the admin page and its JSON API. The whole
+// Worker `admin` (https://admin.framore.workers.dev): serves the admin page and its JSON API. The whole
 // hostname sits behind Cloudflare Access (email one-time code); every request,
 // page or API, must also carry a valid Access token (see access.ts).
 // It shares the D1 database and the photofram-media R2 bucket with the public

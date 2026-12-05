@@ -1,8 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Public Photofram site (Astro, server output). The admin is a separate
-  // Worker in admin/ that shares the same D1 database and R2 buckets.
-  "name": "photofram",
+  // Public Framore site (Astro, server output), served at
+  // https://www.framore.workers.dev (Worker name "www" on the account
+  // subdomain "framore"). The admin is a separate Worker in admin/ that
+  // shares the same D1 database and R2 buckets.
+  "name": "www",
   "main": "@astrojs/cloudflare/entrypoints/server",
   "compatibility_date": "2026-11-17",
   "compatibility_flags": ["nodejs_compat"],
@@ -28,6 +30,6 @@
   ],
   "vars": {
     // Address of the admin Worker; /admin on the public site redirects there.
-    "ADMIN_URL": "https://photofram-admin.photofram-web.workers.dev"
+    "ADMIN_URL": "https://admin.framore.workers.dev"
   }
 }

@@ -27,7 +27,7 @@ The preview is the product: the customer's real photos in the real layout, cropp
 
 ## Capabilities and Constraints
 
-- Astro site with React islands running as the Cloudflare Worker `photofram`, rendering each page per request from the D1 database `photofram`. The admin is a separate Worker (`photofram-admin`) behind Cloudflare Access (only the owner's email is allowed); saves are live on the site at once, with no publish step.
+- Astro site with React islands running as the Cloudflare Worker `www` (https://www.framore.workers.dev), rendering each page per request from the D1 database `photofram`. The admin is a separate Worker (`admin`, https://admin.framore.workers.dev) behind Cloudflare Access (only the owner's email is allowed); saves are live on the site at once, with no publish step.
 - Uploaded images (logo, catalog images) live in the R2 bucket `photofram-media`, served at `/media/...`. AR previews live in the R2 bucket `photofram-ar` (served at `/ar-files/...`) and are deleted after 7 days by a lifecycle rule.
 - Templates are JSON: slot geometry as fractions, rect / circle / heart masks, text slots, sizes, finishes, pricing.
 - Brand name, logo, colours, WhatsApp number, address, shipping rules are configurable in admin; nothing brand-specific may be hard-coded beyond defaults.

@@ -34,12 +34,12 @@ Cloudflare. (The repo and Cloudflare resources keep the original `photofram` nam
 
 | Piece | Cloudflare | Code |
 |---|---|---|
-| Public site | Worker `photofram` (Astro, server output, `@astrojs/cloudflare`) | `src/`, `wrangler.jsonc` |
+| Public site | Worker `www` → https://www.framore.workers.dev (Astro, server output, `@astrojs/cloudflare`) | `src/`, `wrangler.jsonc` |
 | Content | D1 database `photofram`, read on every page request | `migrations/`, `src/lib/content.ts`, `src/middleware.ts` |
 | Logos / catalog images | R2 bucket `photofram-media`, served at `/media/<key>` | `src/pages/media/` |
 | AR previews | R2 bucket `photofram-ar`, `POST /api/ar`, served at `/ar-files/<uuid>.glb`; lifecycle rule deletes after 7 days | `src/pages/api/ar.ts`, `src/pages/ar-files/` |
 | Meta Conversions API | `POST /api/meta-event`, `POST /api/enquiry` (send nothing unless `PUBLIC_META_PIXEL_ID` and the `META_CAPI_TOKEN` secret are set) | `src/pages/api/`, `src/lib/server/meta.ts` |
-| Admin | Worker `photofram-admin` on its own workers.dev address, whole Worker behind a Cloudflare Access app (team `small-rain-35c8`), policy "Photofram owner" allowing only the owner's email; sign-in is with the owner's Cloudflare login. The Worker also verifies the `Cf-Access-Jwt-Assertion` token on every request. Same D1 and media bucket. | `admin/` |
+| Admin | Worker `admin` → https://admin.framore.workers.dev, whole Worker behind a Cloudflare Access app (team `small-rain-35c8`), policy "Photofram owner" listing the emails allowed in; sign-in with a one-time email code or the owner's Cloudflare login. The Worker also verifies the `Cf-Access-Jwt-Assertion` token on every request. Same D1 and media bucket. | `admin/` |
 
 `/admin` on the public site redirects to the admin Worker (`ADMIN_URL` in
 `wrangler.jsonc`).
@@ -73,8 +73,8 @@ PUBLIC_SITE_URL=http://localhost:4321
 ```sh
 npx wrangler login
 npm run db:migrate          # apply new migrations to the remote D1
-npm run deploy              # public site: https://photofram.photofram-web.workers.dev
-npm run admin:deploy        # admin: https://photofram-admin.photofram-web.workers.dev
+npm run deploy              # public site: https://www.framore.workers.dev
+npm run admin:deploy        # admin: https://admin.framore.workers.dev
 ```
 
 One-time setup (already done for the current account):
