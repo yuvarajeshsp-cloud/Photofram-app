@@ -410,6 +410,8 @@ a:hover { color: var(--accent-hover); }
 @media (max-width: 860px) {
   /* Phones: the slideshow is the first thing on the home page. */
   .hero__stage { order: -1; }
+  /* The slideshow leads on phones: start it right under the header / offer line. */
+  .hero { padding-top: 12px; }
   .slide__wall { aspect-ratio: 1 / 1.02; }
   .slide__wall:not(.is-landscape) .hung { height: 66%; }
   .slide__wall.is-landscape .hung { width: 64%; }
@@ -576,7 +578,7 @@ html:active-view-transition-type(slide-back)::view-transition-new(root) { animat
 
 /* Offer ticker: one line of running text at the top of the home page (admin offers) */
 .ticker { background: var(--accent); color: #fff; overflow: hidden; height: 38px; display: flex; align-items: center; font-size: 0.88rem; }
-.ticker__track { display: flex; width: max-content; animation: pf-ticker 28s linear infinite; }
+.ticker__track { display: flex; width: max-content; animation: pf-ticker 46s linear infinite; }
 .ticker:hover .ticker__track, .ticker:focus-within .ticker__track, .ticker.is-held .ticker__track { animation-play-state: paused; }
 .ticker__group { display: flex; list-style: none; margin: 0; padding: 0; flex: none; }
 .ticker__item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; padding-right: 48px; }
