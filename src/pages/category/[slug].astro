@@ -1,0 +1,63 @@
+---
+// One category: every sample frame in it. Opened from the category tiles on
+// the home page (and the Layouts page) with an app-style slide.
+import Base from '../../layouts/Base.astro';
+import SampleCard from '../../components/SampleCard.astro';
+import WallChips from '../../components/WallChips.astro';
+import { content } from '../../lib/content';
+import { categoryFromSlug, orderedCategories } from '../../lib/categories';
+import { categorySummaries } from '../../lib/slides';
+import { formatINR } from '../../lib/templates';
+
+const all = categorySummaries(
+  content.templates,
+  orderedCategories(content.templates, content.settings.categories),
+  content.settings.category_descriptions,
+);
+const name = categoryFromSlug(Astro.params.slug ?? '', all.map((c) => c.name));
+const c = all.find((x) => x.name === name);
+if (!c) return new Response(null, { status: 404 });
+const others = all.filter((x) => x !== c);
+---
+
+<Base title={`${c.name} photo frames`} description={`${c.description} ${c.samples.length} designs from ${formatINR(c.fromPrice)}. Add your photos and see it on your wall.`}>
+  <div class="catpage">
+    <section class="container catpage__head">
+      <a class="catpage__back" href="/#categories" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+      </a>
+      <div>
+        <h1>{c.name}</h1>
+        <p class="catpage__desc">{c.description}</p>
+        <p class="catpage__meta">{c.samples.length} designs · {c.layouts} layout{c.layouts > 1 ? 's' : ''} · from {formatINR(c.fromPrice)}</p>
+      </div>
+    </section>
+    <section class="container">
+      <WallChips />
+      <div class="tgrid catpage__grid">
+        {c.samples.map((s) => <SampleCard sample={s} />)}
+      </div>
+      <p class="sample-note" style="margin:18px 0 0">Previews use sample photos and words; yours replace them in the editor.</p>
+    </section>
+    {others.length > 0 && (
+      <section class="container catpage__more">
+        <h2>More categories</h2>
+        <nav class="cat-nav" aria-label="Other categories">
+          {others.map((o) => <a class="cat-nav__link" href={`/category/${o.slug}`}>{o.name}</a>)}
+        </nav>
+      </section>
+    )}
+  </div>
+  <script>
+    // Back goes back in history when we came from this site, so the page
+    // slides away the way it came; otherwise it opens the home categories.
+    document.querySelector<HTMLAnchorElement>('[data-back]')?.addEventListener('click', (e) => {
+      try {
+        if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+          e.preventDefault();
+          history.back();
+        }
+      } catch {}
+    });
+  </script>
+</Base>

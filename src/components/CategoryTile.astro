@@ -1,0 +1,34 @@
+---
+// A category as a wide tile: a sample frame on the wall at the left, the name,
+// a short description and an arrow at the right. Opens the category page.
+import type { CategorySummary } from '../lib/slides';
+import { formatINR } from '../lib/templates';
+import TemplatePreview from './TemplatePreview.astro';
+import Hung from './Hung.astro';
+
+interface Props {
+  category: CategorySummary;
+}
+const { category: c } = Astro.props;
+const s = c.cover;
+const t = s.template;
+const landscape = t.aspect.w > t.aspect.h;
+---
+
+<a class="ctile" href={`/category/${c.slug}`} data-slide-link>
+  <div class:list={['ctile__wall', 'wall', { 'is-landscape': landscape }]} aria-hidden="true">
+    {t.preview ? (
+      <img class="ctile__img" src={t.preview} alt="" loading="lazy" />
+    ) : (
+      <Hung><TemplatePreview template={t} finish={s.finish.color} photoOffset={s.photoOffset} photos={s.theme.photos} lines={s.theme.lines} /></Hung>
+    )}
+  </div>
+  <div class="ctile__body">
+    <span class="ctile__name">{c.name}</span>
+    <span class="ctile__desc">{c.description}</span>
+    <span class="ctile__meta">{c.samples.length} designs · from {formatINR(c.fromPrice)}</span>
+  </div>
+  <span class="ctile__go" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+  </span>
+</a>

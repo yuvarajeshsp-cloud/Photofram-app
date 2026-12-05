@@ -436,3 +436,65 @@ a:hover { color: var(--accent-hover); }
   .slideshow__dot[aria-current='true']::before { width: 16px; }
   .slideshow__dots { gap: 0; flex-wrap: nowrap; }
 }
+
+/* Category tiles (home "Shop by category"): sample on the left, words and arrow on the right */
+.ctiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 860px) { .ctiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
+.ctile { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px 16px 12px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-lg); text-decoration: none; color: var(--ink); box-shadow: 0 1px 2px rgb(17 24 39 / 0.04); transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), border-color 0.2s var(--ease-out); -webkit-tap-highlight-color: transparent; }
+.ctile:hover { box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 25%, var(--line)); }
+.ctile:active { transform: scale(0.985); }
+.ctile:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+.ctile__wall { aspect-ratio: 1 / 1; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding-top: 12%; }
+.ctile__wall .hung { z-index: 1; }
+.ctile__wall:not(.is-landscape) .hung { height: 62%; }
+.ctile__wall:not(.is-landscape) .hung .frame-art { height: 100%; width: auto; display: block; }
+.ctile__wall.is-landscape .hung { width: 72%; }
+.ctile__wall.is-landscape .hung .frame-art { width: 100%; height: auto; display: block; }
+.ctile__wall .hung__string { height: 16px; }
+.ctile__wall .hung__nail { bottom: calc(100% + 13px); width: 6px; height: 6px; margin-left: -3px; }
+.ctile__img { width: 100%; height: 100%; object-fit: cover; }
+.ctile__body { display: grid; gap: 4px; min-width: 0; }
+.ctile__name { font-weight: 700; font-size: 1.08rem; letter-spacing: -0.015em; }
+.ctile__desc { color: var(--ink-soft); font-size: 0.9rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ctile__meta { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.ctile__go { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-tint); color: var(--accent); display: grid; place-items: center; transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.2s var(--ease-out); }
+.ctile__go svg { width: 20px; height: 20px; }
+.ctile:hover .ctile__go { background: var(--accent); color: #fff; transform: translateX(2px); }
+@media (max-width: 560px) {
+  .ctile { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 14px; padding: 10px 12px 10px 10px; }
+  .ctile__go { width: 36px; height: 36px; }
+}
+
+/* Category page */
+.catpage__head { display: flex; gap: 14px; align-items: flex-start; padding-block: clamp(24px, 4vw, 48px) 4px; }
+.catpage__back { flex: none; width: 44px; height: 44px; margin-top: 4px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); display: grid; place-items: center; transition: background-color 0.15s var(--ease-out); }
+.catpage__back:hover { background: var(--surface-2); }
+.catpage__back svg { width: 22px; height: 22px; }
+.catpage__back:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+.catpage h1 { font-size: clamp(1.9rem, 3.2vw, 2.6rem); margin: 0 0 6px; }
+.catpage__desc { color: var(--ink-soft); margin: 0 0 4px; max-width: 52ch; }
+.catpage__meta { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; }
+.catpage__grid { margin-top: 22px; }
+.catpage__more { padding-block: 48px 72px; }
+.catpage__more h2 { font-size: 1.3rem; }
+.cat-row__all { color: var(--accent); font-weight: 600; font-size: 0.92rem; text-decoration: none; white-space: nowrap; }
+.cat-row__all:hover { text-decoration: underline; }
+
+/* App-style page slide between the home/Layouts pages and category pages
+   (cross-document view transitions; browsers without them just navigate).
+   The header stays put while the page under it slides. */
+@view-transition { navigation: auto; }
+.announce { view-transition-name: announce; }
+.site-header { view-transition-name: site-header; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+html:active-view-transition-type(slide-forward)::view-transition-new(root) { animation: pf-in-right 0.36s var(--ease-out) both; }
+html:active-view-transition-type(slide-forward)::view-transition-old(root) { animation: pf-out-left 0.36s var(--ease-out) both; }
+html:active-view-transition-type(slide-back)::view-transition-old(root) { animation: pf-out-right 0.32s var(--ease-out) both; z-index: 1; }
+html:active-view-transition-type(slide-back)::view-transition-new(root) { animation: pf-in-left 0.32s var(--ease-out) both; }
+@keyframes pf-in-right { from { transform: translateX(100%); } }
+@keyframes pf-out-left { to { transform: translateX(-28%); filter: brightness(0.92); } }
+@keyframes pf-out-right { to { transform: translateX(100%); } }
+@keyframes pf-in-left { from { transform: translateX(-28%); filter: brightness(0.92); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

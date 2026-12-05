@@ -1,13 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
-import TemplateCard from '../components/TemplateCard.astro';
+import CategoryTile from '../components/CategoryTile.astro';
 import HeroSlideshow from '../components/HeroSlideshow.astro';
 import WallChips from '../components/WallChips.astro';
 import { content } from '../lib/content';
 import { orderedCategories } from '../lib/categories';
+import { categorySummaries } from '../lib/slides';
 import { site } from '../config/site';
 
-const featured = content.templates.slice(0, 4);
+const categoryOrder = orderedCategories(content.templates, content.settings.categories);
+const categories = categorySummaries(content.templates, categoryOrder, content.settings.category_descriptions);
 const heroTemplate = content.templates.find((t) => t.slug === 'heart-collage-5') ?? content.templates[0];
 const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>';
 ---
@@ -37,7 +39,7 @@ const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 
       </ul>
     </div>
     <div class="hero__stage">
-      <HeroSlideshow templates={content.templates} categories={orderedCategories(content.templates, content.settings.categories)} />
+      <HeroSlideshow templates={content.templates} categories={categoryOrder} />
       <div class="hero__stage-foot">
         <WallChips />
         <span class="sample-note">Sample photos shown</span>
@@ -45,15 +47,15 @@ const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 
     </div>
   </section>
 
-  <section class="section section--tint">
+  <section class="section section--tint" id="categories">
     <div class="container">
-      <h2>Popular layouts</h2>
-      <p class="section__intro">Every layout has its photo spots set. You bring the pictures and the words.</p>
-      <div class="tgrid">
-        {featured.map((t) => <TemplateCard template={t} />)}
+      <h2>Shop by category</h2>
+      <p class="section__intro">Pick an occasion to see every frame made for it. You bring the pictures and the words.</p>
+      <div class="ctiles">
+        {categories.map((c) => <CategoryTile category={c} />)}
       </div>
       <p class="sample-note" style="margin:16px 0 0">Previews use sample photos; yours replace them in the editor.</p>
-      <p style="margin:32px 0 0"><a class="btn btn--ghost" href="/frames">See all {content.templates.length} layouts</a></p>
+      <p style="margin:28px 0 0"><a class="btn btn--ghost" href="/frames">See all {content.templates.length} layouts</a></p>
     </div>
   </section>
 

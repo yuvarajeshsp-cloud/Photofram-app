@@ -38,6 +38,33 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Great+Vibes&display=swap" />
     <style set:html={brandVars}></style>
+    <script is:inline>
+      // Slide like a phone app when opening or leaving a category page:
+      // forward slides in from the right, back slides out to the right.
+      // Other page changes stay instant.
+      (() => {
+        const isCat = (p) => p.startsWith('/category/');
+        const KEY = 'pf-vt-from';
+        addEventListener('pageswap', () => {
+          try { sessionStorage.setItem(KEY, location.pathname); } catch {}
+        });
+        addEventListener('pagereveal', (e) => {
+          const vt = e.viewTransition;
+          if (!vt) return;
+          let from = '';
+          try { from = sessionStorage.getItem(KEY) || ''; } catch {}
+          const to = location.pathname;
+          let back = false;
+          try {
+            if (window.navigation && navigation.activation) back = navigation.activation.navigationType === 'traverse';
+            else back = (performance.getEntriesByType('navigation')[0] || {}).type === 'back_forward';
+          } catch {}
+          if (!vt.types || (!isCat(from) && !isCat(to))) return vt.skipTransition();
+          if (!back && isCat(from) && (to === '/' || to === '/frames')) back = true;
+          vt.types.add(back ? 'slide-back' : 'slide-forward');
+        });
+      })();
+    </script>
     <script is:inline define:vars={{ walls: wallsJson, key: WALL_STORAGE_KEY }}>
       // Apply the visitor's wall colour before first paint so walls don't flash.
       try {

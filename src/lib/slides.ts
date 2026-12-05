@@ -2,8 +2,8 @@
 // slideshow and the Layouts page. A category with fewer layouts repeats them
 // in other finishes and with other sample photos, so no two samples look the
 // same. Built from the live templates, so layouts added in admin appear here.
-import { priceFor, type Finish, type FrameTemplate } from './templates';
-import { categoriesOf, sameCategory, themeFor, type CategoryTheme } from './categories';
+import { priceFor, priceRange, type Finish, type FrameTemplate } from './templates';
+import { categoriesOf, categorySlug, describeCategory, sameCategory, themeFor, type CategoryTheme } from './categories';
 
 export const MIN_SLIDES = 10;
 
@@ -36,4 +36,39 @@ export function slidesByCategory(templates: FrameTemplate[], categories: string[
   return categories
     .map((category) => ({ category, slides: samplesFor(category, templates, min) }))
     .filter((g) => g.slides.length > 0);
+}
+
+export interface CategorySummary {
+  name: string;
+  slug: string;
+  description: string;
+  samples: Slide[];
+  /** The sample shown on the category tile; tiles use different layouts where possible. */
+  cover: Slide;
+  /** Number of different layouts in the category. */
+  layouts: number;
+  fromPrice: number;
+}
+
+/** Everything a category tile or category page needs, in display order. */
+export function categorySummaries(
+  templates: FrameTemplate[],
+  categories: string[],
+  descriptions?: Record<string, string>,
+): CategorySummary[] {
+  const usedForCover = new Set<FrameTemplate>();
+  return slidesByCategory(templates, categories).map(({ category, slides }) => {
+    const layouts = [...new Set(slides.map((s) => s.template))];
+    const cover = slides.find((s) => !usedForCover.has(s.template)) ?? slides[0];
+    usedForCover.add(cover.template);
+    return {
+      cover,
+      name: category,
+      slug: categorySlug(category),
+      description: describeCategory(category, descriptions),
+      samples: slides,
+      layouts: layouts.length,
+      fromPrice: Math.min(...layouts.map((t) => priceRange(t).min)),
+    };
+  });
 }

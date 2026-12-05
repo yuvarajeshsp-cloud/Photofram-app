@@ -10,6 +10,8 @@ export const DEFAULT_CATEGORIES = ['Collage', 'Wedding / Couple', 'Birthday', 'A
 
 export interface CategoryTheme {
   photos: string[];
+  /** Short line shown on the category tile and page (admin can override). */
+  description: string;
   /** Replaces the layout's text lines in order; missing lines keep the layout's own words. */
   lines: string[];
 }
@@ -17,18 +19,31 @@ export interface CategoryTheme {
 const key = (name: string) => name.toLowerCase().replace(/[^a-z]/g, '');
 
 const THEMES: Record<string, CategoryTheme> = {
-  collage: { photos: PHOTO_SETS.default, lines: [] },
-  weddingcouple: { photos: PHOTO_SETS.wedding, lines: ['Arjun ♥ Meera', 'Married 14 . 02 . 2025'] },
-  wedding: { photos: PHOTO_SETS.wedding, lines: ['Arjun ♥ Meera', 'Married 14 . 02 . 2025'] },
-  couple: { photos: PHOTO_SETS.wedding, lines: ['Arjun ♥ Meera', 'Since 2019'] },
-  birthday: { photos: PHOTO_SETS.birthday, lines: ['Happy Birthday Aarav', 'Turning 5 · 12 . 06 . 2025'] },
-  anniversary: { photos: PHOTO_SETS.anniversary, lines: ['25 years of us', 'Ravi & Lakshmi · 2000 – 2025'] },
-  walldecor: { photos: PHOTO_SETS.walldecor, lines: ['Our happy place', 'Kodaikanal · 2024'] },
-  devotional: { photos: PHOTO_SETS.devotional, lines: ['With blessings', 'Our new home · 2025'] },
+  collage: { photos: PHOTO_SETS.default, lines: [], description: 'Many moments in one frame: grids, hearts and strips for the whole family.' },
+  weddingcouple: { photos: PHOTO_SETS.wedding, lines: ['Arjun ♥ Meera', 'Married 14 . 02 . 2025'], description: 'Your big day and the two of you, framed with your names and the date.' },
+  wedding: { photos: PHOTO_SETS.wedding, lines: ['Arjun ♥ Meera', 'Married 14 . 02 . 2025'], description: 'Your big day, framed with your names and the date.' },
+  couple: { photos: PHOTO_SETS.wedding, lines: ['Arjun ♥ Meera', 'Since 2019'], description: 'The two of you, framed with your names.' },
+  birthday: { photos: PHOTO_SETS.birthday, lines: ['Happy Birthday Aarav', 'Turning 5 · 12 . 06 . 2025'], description: 'Cakes, candles and growing-up moments, for every age.' },
+  anniversary: { photos: PHOTO_SETS.anniversary, lines: ['25 years of us', 'Ravi & Lakshmi · 2000 – 2025'], description: 'Years together, then and now, with the date it all began.' },
+  walldecor: { photos: PHOTO_SETS.walldecor, lines: ['Our happy place', 'Kodaikanal · 2024'], description: 'Landscapes and favourite places that dress up a wall.' },
+  devotional: { photos: PHOTO_SETS.devotional, lines: ['With blessings', 'Our new home · 2025'], description: 'Temples, diyas and blessings for your pooja room or new home.' },
 };
 
+const FALLBACK: CategoryTheme = { ...THEMES.collage, description: 'Layouts ready for your photos and words.' };
+
 export function themeFor(category: string): CategoryTheme {
-  return THEMES[key(category)] ?? THEMES.collage;
+  return THEMES[key(category)] ?? FALLBACK;
+}
+
+/** The category's short description: the owner's text from admin, else the default. */
+export function describeCategory(category: string, owner?: Record<string, string>): string {
+  const own = owner && Object.entries(owner).find(([name]) => key(name) === key(category))?.[1];
+  return own?.trim() || themeFor(category).description;
+}
+
+/** Finds a category by its URL slug among the categories shown. */
+export function categoryFromSlug(slug: string, categories: string[]): string | undefined {
+  return categories.find((c) => categorySlug(c) === slug);
 }
 
 /** All categories a layout belongs to (older layouts have just `category`). */

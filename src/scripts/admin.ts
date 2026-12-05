@@ -66,6 +66,21 @@ async function loadAll() {
 
 // ---------- settings ----------
 
+// "Name | optional description" per line → ordered names + descriptions.
+function parseCategories(text: string) {
+  const categories: string[] = [];
+  const category_descriptions: Record<string, string> = {};
+  for (const line of text.split('\n')) {
+    const [name, ...rest] = line.split('|');
+    const n = name.trim();
+    if (!n || categories.includes(n)) continue;
+    categories.push(n);
+    const d = rest.join('|').trim();
+    if (d) category_descriptions[n] = d;
+  }
+  return { categories, category_descriptions };
+}
+
 const currentCategories = (): string[] =>
   Array.isArray(settings.categories) && settings.categories.length ? settings.categories : DEFAULT_CATEGORIES;
 
@@ -83,7 +98,10 @@ function fillSettingsForm() {
   f.color_primary_hover.value = settings.colors?.primary_hover ?? '#1b37b0';
   f.color_tint.value = settings.colors?.tint ?? '#eef2ff';
   f.color_background.value = settings.colors?.background ?? '#ffffff';
-  f.categories.value = currentCategories().join('\n');
+  const descs: Record<string, string> = settings.category_descriptions ?? {};
+  f.categories.value = currentCategories()
+    .map((c) => (descs[c] ? `${c} | ${descs[c]}` : c))
+    .join('\n');
   f.announcement.value = settings.announcement ?? '';
   f.hours.value = settings.hours ?? '';
   f.ship_flat.value = settings.shipping?.flat_fee ?? 50;
@@ -125,7 +143,7 @@ sForm.addEventListener('submit', async (e) => {
         tint: f.color_tint.value,
         background: f.color_background.value,
       },
-      categories: [...new Set((f.categories.value as string).split('\n').map((c) => c.trim()).filter(Boolean))],
+      ...parseCategories(f.categories.value as string),
       announcement: f.announcement.value.trim(),
       hours: f.hours.value.trim(),
       shipping: {
