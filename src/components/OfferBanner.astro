@@ -1,44 +1,70 @@
 ---
-// Live offers marked "show on home" in admin, at the very top of the home
-// page: title, short text, end date and the code with a copy button.
+// Live offers marked "show on home" in admin, as one thin line of running
+// text at the very top of the home page. Tapping a code copies it; the text
+// pauses while touched, hovered or focused, and stands still for visitors
+// who ask for reduced motion.
 import { content } from '../lib/content';
 import { describeRule, liveOffers, normCode, ruleFromOffer, shortDate } from '../lib/offers';
 
-const offers = liveOffers(content.settings.offers).filter((o) => o.show_banner).slice(0, 2);
+const offers = liveOffers(content.settings.offers)
+  .filter((o) => o.show_banner)
+  .map((o) => ({
+    title: o.title,
+    text: o.description || describeRule(ruleFromOffer(o)),
+    code: normCode(o.code),
+    ends: o.ends ? `Ends ${shortDate(o.ends)}` : '',
+  }));
+// Repeat short content so one copy is wider than the screen; the second copy
+// (aria-hidden) makes the loop seamless.
+const copies = Math.max(1, Math.ceil(4 / Math.max(1, offers.length)));
+const loop = Array.from({ length: copies }, () => offers).flat();
 ---
 
 {offers.length > 0 && (
-  <section class="offers container" aria-label="Offers">
-    {offers.map((o) => (
-      <div class="offer">
-        <div class="offer__body">
-          <p class="offer__title">{o.title}</p>
-          <p class="offer__text">{o.description || describeRule(ruleFromOffer(o))}</p>
-          {o.ends && <p class="offer__ends">Ends {shortDate(o.ends)}</p>}
-        </div>
-        <div class="offer__code">
-          <span class="offer__label">Use code</span>
-          <button type="button" class="offer__chip" data-copy={normCode(o.code)} aria-label={`Copy code ${normCode(o.code)}`}>
-            <span>{normCode(o.code)}</span>
-            <span class="offer__copy" data-copy-label>Copy</span>
-          </button>
-        </div>
-      </div>
-    ))}
+  <section class="ticker" aria-label="Offers" data-ticker>
+    <div class="ticker__track">
+      {[0, 1].map((copy) => (
+        <ul class="ticker__group" aria-hidden={copy === 1 ? 'true' : undefined}>
+          {loop.map((o, i) => (
+            <li class="ticker__item" aria-hidden={copy === 0 && i >= offers.length ? 'true' : undefined}>
+              <strong>{o.title}</strong>
+              <span class="ticker__sep" aria-hidden="true">·</span>
+              <span>{o.text}</span>
+              <span class="ticker__sep" aria-hidden="true">·</span>
+              <button type="button" class="ticker__code" data-copy={o.code} tabindex={copy === 1 || i >= offers.length ? -1 : undefined} aria-label={`Copy code ${o.code}`}>
+                Use code <b>{o.code}</b>
+              </button>
+              {o.ends && (
+                <>
+                  <span class="ticker__sep" aria-hidden="true">·</span>
+                  <span class="ticker__ends">{o.ends}</span>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
   </section>
 )}
 
 <script>
-  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
-    b.addEventListener('click', async () => {
-      const label = b.querySelector('[data-copy-label]');
-      try {
-        await navigator.clipboard.writeText(b.dataset.copy!);
-        if (label) label.textContent = 'Copied';
-      } catch {
-        if (label) label.textContent = b.dataset.copy!;
-      }
-      setTimeout(() => label && (label.textContent = 'Copy'), 2000);
-    }),
-  );
+  document.querySelectorAll<HTMLElement>('[data-ticker]').forEach((ticker) => {
+    ticker.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const code = b.dataset.copy!;
+        const label = b.innerHTML;
+        try {
+          await navigator.clipboard.writeText(code);
+          b.textContent = `${code} copied`;
+        } catch {
+          b.textContent = code;
+        }
+        setTimeout(() => (b.innerHTML = label), 1800);
+      }),
+    );
+    // Hold still while a finger is on it (phones have no hover).
+    ticker.addEventListener('touchstart', () => ticker.classList.add('is-held'), { passive: true });
+    ticker.addEventListener('touchend', () => setTimeout(() => ticker.classList.remove('is-held'), 1500), { passive: true });
+  });
 </script>
