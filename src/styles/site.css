@@ -563,3 +563,10 @@ html:active-view-transition-type(slide-back)::view-transition-new(root) { animat
   .qcard__icon svg { width: 40px; height: 40px; }
   .qcard__body { padding: 12px 14px; align-self: center; }
 }
+
+/* Finish not available (marked in admin): visible, not selectable, red cross */
+.choice.is-unavailable { cursor: not-allowed; background: var(--surface-2); color: var(--muted); border-style: dashed; }
+.choice.is-unavailable:hover { border-color: var(--line); }
+.choice.is-unavailable .choice__swatch { position: relative; display: grid; place-items: center; overflow: visible; }
+.choice__x { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); fill: none; stroke: #d11a2a; stroke-width: 3.2; stroke-linecap: round; }
+.choice__na { color: #c0182a !important; font-weight: 600; }

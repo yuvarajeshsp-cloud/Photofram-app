@@ -8,7 +8,12 @@ import { content } from '../../lib/content';
 import { categorySlug, orderedCategories } from '../../lib/categories';
 import { slidesByCategory } from '../../lib/slides';
 
-const groups = slidesByCategory(content.templates, orderedCategories(content.templates, content.settings.categories));
+const groups = slidesByCategory(
+  content.templates,
+  orderedCategories(content.templates, content.settings.categories),
+  undefined,
+  content.settings.unavailable_finishes ?? [],
+);
 const names = groups.map((g) => g.category).join(', ');
 ---
 

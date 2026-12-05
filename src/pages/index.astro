@@ -10,7 +10,7 @@ import { categorySummaries } from '../lib/slides';
 import { site } from '../config/site';
 
 const categoryOrder = orderedCategories(content.templates, content.settings.categories);
-const categories = categorySummaries(content.templates, categoryOrder, content.settings.category_descriptions);
+const categories = categorySummaries(content.templates, categoryOrder, content.settings.category_descriptions, content.settings.unavailable_finishes ?? []);
 const heroTemplate = content.templates.find((t) => t.slug === 'heart-collage-5') ?? content.templates[0];
 const star = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>';
 ---

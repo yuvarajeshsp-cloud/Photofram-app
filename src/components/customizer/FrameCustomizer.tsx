@@ -17,6 +17,8 @@ interface Props {
   whatsapp: string;
   brandName: string;
   shipping: { flat_fee: number; free_above: number };
+  /** Finish ids the owner marked as not available in admin. */
+  unavailableFinishes?: string[];
 }
 
 const PREVIEW_LONG_SIDE = 1400;
@@ -37,13 +39,16 @@ const Icon = {
   wa: <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.2 21.8l5.1-1.3A9.7 9.7 0 1 0 12 2.2Zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .2-1.2c-.1-.1-.3-.2-.6-.3Z" /></svg>,
 };
 
-export default function FrameCustomizer({ template: t, whatsapp, brandName, shipping }: Props) {
+export default function FrameCustomizer({ template: t, whatsapp, brandName, shipping, unavailableFinishes = [] }: Props) {
+  const isAvailable = (id: string) => !unavailableFinishes.includes(id);
+  const noneAvailable = !t.finishes.some((f) => isAvailable(f.id));
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [slots, setSlots] = useState<Record<string, SlotState>>({});
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [size, setSize] = useState(t.sizes[0]);
-  const [finishId, setFinishId] = useState(t.finishes[0]?.id ?? '');
+  // Start on the first finish that can be ordered.
+  const [finishId, setFinishId] = useState((t.finishes.find((f) => isAvailable(f.id)) ?? t.finishes[0])?.id ?? '');
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<'design' | 'wall'>('design');
   const [wall, setWallState] = useState<WallChoice>(WALLS[0].id);
@@ -296,6 +301,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     ].join('\n');
 
   const order = async () => {
+    if (noneAvailable) return;
     if (!ready) {
       const next = t.slots.find((s) => !slots[s.id]);
       if (next) {
@@ -332,7 +338,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     }
   };
 
-  const orderLabel = ordering ? 'Preparing…' : ready ? 'Order on WhatsApp' : `Add ${t.slots.length - filled} more photo${t.slots.length - filled > 1 ? 's' : ''}`;
+  const orderLabel = noneAvailable ? 'Currently unavailable' : ordering ? 'Preparing…' : ready ? 'Order on WhatsApp' : `Add ${t.slots.length - filled} more photo${t.slots.length - filled > 1 ? 's' : ''}`;
   const customWall = isCustomWall(wall) ? wall : null;
   const wallLabel = customWall ? 'custom colour' : (WALLS.find((w) => w.id === wall) ?? WALLS[0]).label.toLowerCase();
 
@@ -556,15 +562,31 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
           <div className="choices">
             {t.finishes.map((f) => {
               const p = priceFor(t, size, f.id);
+              const available = isAvailable(f.id);
               return (
-                <button key={f.id} type="button" className="choice" aria-pressed={f.id === finishId} onClick={() => setFinishId(f.id)}>
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`choice${available ? '' : ' is-unavailable'}`}
+                  aria-pressed={available && f.id === finishId}
+                  disabled={!available}
+                  aria-label={available ? undefined : `${f.label}, not available`}
+                  title={available ? undefined : 'Not available right now'}
+                  onClick={() => available && setFinishId(f.id)}
+                >
                   <span
                     className={`choice__swatch${f.color ? '' : ' choice__swatch--canvas'}`}
                     style={f.color ? { background: f.color } : undefined}
-                  />
+                  >
+                    {!available && (
+                      <svg className="choice__x" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 5l14 14M19 5L5 19" />
+                      </svg>
+                    )}
+                  </span>
                   <span>
                     {f.label}
-                    {p !== null && <small>{formatINR(p)}</small>}
+                    {available ? p !== null && <small>{formatINR(p)}</small> : <small className="choice__na">Not available</small>}
                   </span>
                 </button>
               );
@@ -577,7 +599,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
             <strong>{formatINR(price)}</strong>
             <span>{shipText}</span>
           </div>
-          <button type="button" className={`btn ${ready ? 'btn--whatsapp' : 'btn--primary'}`} disabled={ordering} onClick={order}>
+          <button type="button" className={`btn ${ready ? 'btn--whatsapp' : 'btn--primary'}`} disabled={ordering || noneAvailable} onClick={order}>
             {ready && Icon.wa}
             {orderLabel}
           </button>
@@ -598,7 +620,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
           <strong>{formatINR(price)}</strong>
           <span>{size} · {finish?.label}</span>
         </div>
-        <button type="button" className={`btn ${ready ? 'btn--whatsapp' : 'btn--primary'}`} disabled={ordering} onClick={order}>
+        <button type="button" className={`btn ${ready ? 'btn--whatsapp' : 'btn--primary'}`} disabled={ordering || noneAvailable} onClick={order}>
           {ready && Icon.wa}
           {orderLabel}
         </button>

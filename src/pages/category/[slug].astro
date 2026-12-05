@@ -13,6 +13,7 @@ const all = categorySummaries(
   content.templates,
   orderedCategories(content.templates, content.settings.categories),
   content.settings.category_descriptions,
+  content.settings.unavailable_finishes ?? [],
 );
 const name = categoryFromSlug(Astro.params.slug ?? '', all.map((c) => c.name));
 const c = all.find((x) => x.name === name);

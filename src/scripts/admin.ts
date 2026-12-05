@@ -62,6 +62,7 @@ async function loadAll() {
   $('#who').textContent = res.email ? `Signed in as ${res.email}` : '';
   fillSettingsForm();
   fillQuality();
+  renderFinishes();
   renderItems();
   renderTemplates();
 }
@@ -510,6 +511,58 @@ qForm.addEventListener('submit', async (e) => {
     await api('PUT', 'settings', settings);
     fillQuality();
     say('Quality section saved. It is live on the site now.');
+  } catch (err) {
+    fail(err);
+  }
+});
+
+// ---------- frame finishes (availability) ----------
+
+// Every finish used by the live templates (or the starter set while there are none).
+function allFinishes(): { id: string; label: string; color: string | null }[] {
+  const source: any[] = templates.length ? templates.map((r) => r.data) : localTemplates.templates;
+  const seen = new Map<string, { id: string; label: string; color: string | null }>();
+  for (const t of source) for (const f of t.finishes ?? []) if (f?.id && !seen.has(f.id)) seen.set(f.id, { id: f.id, label: f.label ?? f.id, color: f.color ?? null });
+  return [...seen.values()];
+}
+
+function renderFinishes() {
+  const off: string[] = Array.isArray(settings.unavailable_finishes) ? settings.unavailable_finishes : [];
+  const list = $('#finish-list');
+  list.innerHTML = '';
+  for (const f of allFinishes()) {
+    const row = document.createElement('label');
+    row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.name = 'finish';
+    box.value = f.id;
+    box.checked = !off.includes(f.id);
+    const sw = document.createElement('span');
+    sw.style.cssText = `width:22px;height:22px;border-radius:5px;flex:none;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .15);background:${f.color ?? 'repeating-linear-gradient(45deg,#efe9dc 0 3px,#e2d9c6 3px 5px)'}`;
+    const name = document.createElement('span');
+    name.style.cssText = 'flex:1;font-weight:600';
+    name.textContent = f.label;
+    const state = document.createElement('span');
+    const paint = () => {
+      state.textContent = box.checked ? 'Available' : 'Not available';
+      state.style.cssText = `font-size:0.85rem;font-weight:600;color:${box.checked ? '#128c4a' : '#c0182a'}`;
+    };
+    box.addEventListener('change', paint);
+    paint();
+    row.append(box, sw, name, state);
+    list.append(row);
+  }
+}
+
+($('#finish-form') as unknown as HTMLFormElement).addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const off = [...document.querySelectorAll<HTMLInputElement>('#finish-list input[name=finish]')].filter((b) => !b.checked).map((b) => b.value);
+    settings = { ...settings, unavailable_finishes: off };
+    await api('PUT', 'settings', settings);
+    renderFinishes();
+    say(off.length ? `Saved. ${off.length} finish${off.length > 1 ? 'es are' : ' is'} now shown as not available.` : 'Saved. All finishes are available.');
   } catch (err) {
     fail(err);
   }

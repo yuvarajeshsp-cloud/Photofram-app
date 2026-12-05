@@ -21,7 +21,7 @@ const range = priceRange(t);
       </div>
       <p style="margin:0;font-weight:600">From {formatINR(range.min)}</p>
     </div>
-    <FrameCustomizer client:load template={t} whatsapp={site.whatsapp} brandName={site.name} shipping={site.shipping} />
+    <FrameCustomizer client:load template={t} whatsapp={site.whatsapp} brandName={site.name} shipping={site.shipping} unavailableFinishes={content.settings.unavailable_finishes ?? []} />
   </section>
   <section class="section section--tint">
     <div class="container prose">

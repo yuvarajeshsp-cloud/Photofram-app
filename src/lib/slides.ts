@@ -16,7 +16,7 @@ export interface Slide {
   theme: CategoryTheme;
 }
 
-export function samplesFor(category: string, templates: FrameTemplate[], min = MIN_SLIDES): Slide[] {
+export function samplesFor(category: string, templates: FrameTemplate[], min = MIN_SLIDES, unavailable: string[] = []): Slide[] {
   const list = templates.filter((t) => t.finishes?.length && t.sizes?.length && categoriesOf(t).some((c) => sameCategory(c, category)));
   if (!list.length) return [];
   const theme = themeFor(category);
@@ -26,15 +26,18 @@ export function samplesFor(category: string, templates: FrameTemplate[], min = M
     const template = list[k];
     const round = Math.floor(i / list.length);
     // Each pass over the layouts moves every layout on to its next finish.
-    const finish = template.finishes[(k + round) % template.finishes.length];
+    // Only finishes the owner has in stock (all of them if none are).
+    const open = template.finishes.filter((f) => !unavailable.includes(f.id));
+    const choices = open.length ? open : template.finishes;
+    const finish = choices[(k + round) % choices.length];
     const size = template.sizes[0];
     return { template, finish, size, price: priceFor(template, size, finish.id), photoOffset: i, theme };
   });
 }
 
-export function slidesByCategory(templates: FrameTemplate[], categories: string[], min = MIN_SLIDES) {
+export function slidesByCategory(templates: FrameTemplate[], categories: string[], min = MIN_SLIDES, unavailable: string[] = []) {
   return categories
-    .map((category) => ({ category, slides: samplesFor(category, templates, min) }))
+    .map((category) => ({ category, slides: samplesFor(category, templates, min, unavailable) }))
     .filter((g) => g.slides.length > 0);
 }
 
@@ -55,9 +58,10 @@ export function categorySummaries(
   templates: FrameTemplate[],
   categories: string[],
   descriptions?: Record<string, string>,
+  unavailable: string[] = [],
 ): CategorySummary[] {
   const usedForCover = new Set<FrameTemplate>();
-  return slidesByCategory(templates, categories).map(({ category, slides }) => {
+  return slidesByCategory(templates, categories, MIN_SLIDES, unavailable).map(({ category, slides }) => {
     const layouts = [...new Set(slides.map((s) => s.template))];
     const cover = slides.find((s) => !usedForCover.has(s.template)) ?? slides[0];
     usedForCover.add(cover.template);
