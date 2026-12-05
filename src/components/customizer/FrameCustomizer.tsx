@@ -488,28 +488,32 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
       <div className="pfc__panel">
         <fieldset className="pfc__group">
           <legend>Photos <span className="muted" style={{ fontWeight: 500 }}>· {filled} of {t.slots.length} added</span></legend>
-          <div className="pfc__slots">
-            {t.slots.map((s, i) => {
-              const st = slots[s.id];
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`slot-btn${st ? ' is-filled' : ''}`}
-                  style={st ? { backgroundImage: `url(${st.img.src})` } : undefined}
-                  aria-pressed={selected === s.id}
-                  aria-label={st ? `Photo ${i + 1}: selected photo. Tap to edit.` : `Photo ${i + 1}: add a photo`}
-                  onClick={() => {
-                    setView('design');
-                    if (st) setSelected(s.id);
-                    else pickFor(s.id);
-                  }}
-                >
-                  {!st && Icon.plus}
-                </button>
-              );
-            })}
-          </div>
+          {filled === 0 ? (
+            <p className="pfc__note" style={{ margin: 0 }}>Tap a photo spot on the frame to add your photos.</p>
+          ) : (
+            // Thumbnails of the photos added so far; tap one to select it on the
+            // frame for zoom, replace or remove. Photos are added on the frame only.
+            <div className="pfc__slots">
+              {t.slots.map((s, i) => {
+                const st = slots[s.id];
+                if (!st) return null;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="slot-btn is-filled"
+                    style={{ backgroundImage: `url(${st.img.src})` }}
+                    aria-pressed={selected === s.id}
+                    aria-label={`Photo ${i + 1}: tap to adjust it on the frame`}
+                    onClick={() => {
+                      setView('design');
+                      setSelected(s.id);
+                    }}
+                  />
+                );
+              })}
+            </div>
+          )}
         </fieldset>
 
         {t.texts.length > 0 && (
