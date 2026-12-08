@@ -28,7 +28,8 @@
   --radius: 12px;
   --radius-lg: 20px;
   --shadow: 0 1px 2px rgb(17 24 39 / 0.05), 0 8px 24px -12px rgb(17 24 39 / 0.18);
-  --hang-shadow: drop-shadow(10px 18px 14px rgb(12 28 22 / 0.32));
+  /* Frame flat on the wall (hanger hidden behind it): a close contact shadow plus a soft fall-off. */
+  --hang-shadow: drop-shadow(0 1px 1.5px rgb(12 28 22 / 0.22)) drop-shadow(5px 12px 14px rgb(12 28 22 / 0.24));
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --font: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -126,8 +127,6 @@ a:hover { color: var(--accent-hover); }
 }
 .wall__dado { z-index: 0; position: absolute; left: 0; right: 0; bottom: 0; height: 18%; background: var(--wall-dado); border-top: 2px solid rgb(0 0 0 / 0.08); transition: background-color 0.45s var(--ease-out); }
 .hung { position: relative; filter: var(--hang-shadow); }
-.hung__string { position: absolute; left: 12%; width: 76%; bottom: 100%; height: 34px; pointer-events: none; overflow: visible; }
-.hung__nail { position: absolute; left: 50%; bottom: calc(100% + 30px); width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #3a3a38; box-shadow: 1px 2px 2px rgb(0 0 0 / 0.35); }
 .frame-art { display: block; width: 100%; height: auto; }
 .wall-chips { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .wall-chips__label { font-size: 0.9rem; font-weight: 600; color: var(--ink); margin-right: 4px; }
@@ -156,7 +155,7 @@ a:hover { color: var(--accent-hover); }
 @media (max-width: 560px) { .tgrid { grid-template-columns: 1fr 1fr; gap: 22px 12px; } }
 .tcard { text-decoration: none; color: inherit; display: grid; gap: 12px; align-content: start; }
 .tcard:hover { color: inherit; }
-.tcard__wall { border-radius: var(--radius); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; padding-top: 9%; }
+.tcard__wall { border-radius: var(--radius); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; padding-bottom: 8%; }
 .tcard__wall .hung { transition: transform 0.35s var(--ease-out); }
 .tcard__wall:not(.is-landscape) .hung { height: 66%; }
 .tcard__wall:not(.is-landscape) .hung .frame-art { height: 100%; width: auto; }
@@ -385,7 +384,7 @@ a:hover { color: var(--accent-hover); }
 .slideshow__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: var(--radius-lg); }
 .slideshow__track::-webkit-scrollbar { display: none; }
 .slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; gap: 12px; text-decoration: none; color: var(--ink); min-width: 0; }
-.slide__wall { border-radius: var(--radius-lg); aspect-ratio: 5 / 3.9; display: flex; align-items: center; justify-content: center; padding: 8% 0 11%; }
+.slide__wall { border-radius: var(--radius-lg); aspect-ratio: 5 / 3.9; display: flex; align-items: center; justify-content: center; padding: 4% 0 13%; }
 .slide__wall .hung { z-index: 1; transition: transform 0.35s var(--ease-out); }
 .slide__wall:not(.is-landscape) .hung { height: 70%; }
 .slide__wall:not(.is-landscape) .hung .frame-art { height: 100%; width: auto; display: block; }
@@ -454,14 +453,12 @@ a:hover { color: var(--accent-hover); }
 .ctile:hover { box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 25%, var(--line)); }
 .ctile:active { transform: scale(0.985); }
 .ctile:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
-.ctile__wall { aspect-ratio: 1 / 1; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding-top: 12%; }
+.ctile__wall { aspect-ratio: 1 / 1; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding-bottom: 8%; }
 .ctile__wall .hung { z-index: 1; }
 .ctile__wall:not(.is-landscape) .hung { height: 62%; }
 .ctile__wall:not(.is-landscape) .hung .frame-art { height: 100%; width: auto; display: block; }
 .ctile__wall.is-landscape .hung { width: 72%; }
 .ctile__wall.is-landscape .hung .frame-art { width: 100%; height: auto; display: block; }
-.ctile__wall .hung__string { height: 16px; }
-.ctile__wall .hung__nail { bottom: calc(100% + 13px); width: 6px; height: 6px; margin-left: -3px; }
 .ctile__img { width: 100%; height: 100%; object-fit: cover; }
 .ctile__body { display: grid; gap: 4px; min-width: 0; }
 .ctile__name { font-weight: 700; font-size: 1.08rem; letter-spacing: -0.015em; }

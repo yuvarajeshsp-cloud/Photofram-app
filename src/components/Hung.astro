@@ -1,5 +1,7 @@
 ---
-// A frame hung on a wall: nail, picture wire and a soft offset shadow.
+// A frame hung on a wall. The hanger (sawtooth hook or D-rings) sits hidden
+// behind the frame, so the frame lies flat against the wall with only a soft
+// shadow: no visible nail or picture wire.
 interface Props {
   class?: string;
 }
@@ -7,9 +9,5 @@ const { class: className } = Astro.props;
 ---
 
 <div class:list={['hung', className]}>
-  <span class="hung__nail" aria-hidden="true"></span>
-  <svg class="hung__string" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M50 1 L2 34 M50 1 L98 34" stroke="#3a3a38" stroke-width="1.2" fill="none" vector-effect="non-scaling-stroke" />
-  </svg>
   <slot />
 </div>

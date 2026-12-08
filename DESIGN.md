@@ -91,7 +91,7 @@ components:
 
 ## Overview
 
-A clean, modern gift store (white ground, one accent, one sans) with a single signature: every frame is shown hanging on a wall. Walls are textured distemper colours with a darker dado band; frames hang from a nail on picture wire with a soft offset shadow. The visitor's chosen wall colour follows them across the site and into the customizer, where "On your wall" hangs their own design at true scale above a sofa.
+A clean, modern gift store (white ground, one accent, one sans) with a single signature: every frame is shown hanging on a wall. Walls are textured distemper colours with a darker dado band; frames sit flat on the wall with the hanger hidden behind them and a soft offset shadow. The visitor's chosen wall colour follows them across the site and into the customizer, where "On your wall" hangs their own design at true scale above a sofa.
 
 Mode: Persuade on home and catalog, Operate on the customizer and admin. Operate surfaces borrow only the type, palette, density and the wall move; their controls stay standard.
 
@@ -135,7 +135,7 @@ Container max 1200px, 24px gutter (16px on phones). Sections pace at clamp(56px,
 
 ## Elevation & Depth
 
-- Hung frames: `drop-shadow(10px 18px 14px rgb(12 28 22 / .32))`, light from the top-left.
+- Hung frames: flat on the wall (hanger hidden behind), `drop-shadow(0 1px 1.5px …/.22)` contact shadow plus `drop-shadow(5px 12px 14px …/.24)`, light from the top-left.
 - Cards and order panel: `0 1px 2px rgb(17 24 39 / .05), 0 8px 24px -12px rgb(17 24 39 / .18)`.
 - Header: translucent white with backdrop blur, hairline bottom border.
 
@@ -161,7 +161,7 @@ Size and finish pickers are bordered tiles with the price underneath; selected =
 Text links with an accent underline for the current page; a details-based menu on phones.
 
 ### Hung frame (signature)
-Nail, picture wire (SVG, 76% of frame width) and the frame art, on a `.wall` with noise texture and a dado band.
+The frame art flat on a `.wall` (noise texture and a dado band) with a soft shadow; no visible nail or wire, as with a hidden back hanger.
 
 ## Do's and Don'ts
 

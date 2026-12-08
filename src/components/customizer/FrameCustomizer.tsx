@@ -493,10 +493,6 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
               </svg>
               {wallImg && (
                 <div className="hung" style={{ width: wallPlacement.width, bottom: wallPlacement.bottom }}>
-                  <span className="hung__nail" aria-hidden="true" />
-                  <svg className="hung__string" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M50 1 L2 34 M50 1 L98 34" stroke="#3a3a38" strokeWidth="1.2" fill="none" vectorEffect="non-scaling-stroke" />
-                  </svg>
                   <img src={wallImg} alt="" />
                 </div>
               )}
