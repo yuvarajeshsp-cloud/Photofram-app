@@ -669,3 +669,19 @@ html:active-view-transition-type(slide-back)::view-transition-new(root) { animat
 .pfc__adjust summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; color: var(--ink); }
 .pfc__adjust[open] { display: grid; gap: 8px; }
 .pfc__adjust[open] summary { margin-bottom: 4px; }
+
+/* Admin price tables (template editor and change-all-prices preview) */
+.bulk-table-wrap { overflow-x: auto; max-width: 100%; }
+.price-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.price-table th, .price-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.price-table th { font-weight: 600; font-size: 0.82rem; color: var(--ink-soft, #555); }
+.price-table input { width: 110px; padding: 7px 9px; font: inherit; border: 1px solid var(--line); border-radius: 8px; }
+.price-table .is-up { color: #1b7a3a; font-weight: 600; }
+.price-table .is-down { color: #a3141f; font-weight: 600; }
+.admin-field input[type='checkbox'], .admin-field input[type='radio'] { width: auto; min-height: 0; flex: none; padding: 0; }
+@media (max-width: 480px) {
+  .price-table th, .price-table td { padding: 6px 5px; }
+  .price-table input { width: 84px; }
+}
+.price-table td.price-table__name { white-space: normal; }
+.price-table__name small { color: var(--muted); font-size: 0.8rem; }

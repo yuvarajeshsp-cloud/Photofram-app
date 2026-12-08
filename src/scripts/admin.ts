@@ -267,14 +267,88 @@ function openTplDialog(row?: TplRow, base?: FrameTemplate) {
   renderCategoryChoices(Array.isArray(d.categories) && d.categories.length ? d.categories : [d.category ?? 'Collage']);
   f.description.value = d.description ?? '';
   f.json.value = JSON.stringify(designJsonOf(d), null, 2);
+  renderPriceTable(designJsonOf(d));
   f.preview_file.value = '';
   $('#tpl-preview').innerHTML = svgPreview(designJsonOf(d));
   tplDialog.showModal();
 }
 
+// ---- price table: one row per size, one column per price type (framed / canvas) ----
+
+const priceTable = $('#tpl-prices') as unknown as HTMLTableElement;
+const jsonBox = () => (tplForm.elements as any).json as HTMLTextAreaElement;
+const GROUP_LABEL: Record<string, string> = { framed: 'Framed', canvas: 'Canvas' };
+const groupLabel = (g: string) => GROUP_LABEL[g] ?? g.charAt(0).toUpperCase() + g.slice(1);
+const groupsOf = (design: any): string[] => [...new Set<string>((design.finishes ?? []).map((f: any) => f.group).filter(Boolean))];
+
+function renderPriceTable(design: any) {
+  const sizes: string[] = Array.isArray(design.sizes) ? design.sizes : [];
+  const groups = groupsOf(design);
+  priceTable.innerHTML = '';
+  if (!sizes.length || !groups.length) {
+    priceTable.innerHTML = '<tbody><tr><td class="muted">Add sizes and finishes in the design settings first.</td></tr></tbody>';
+    return;
+  }
+  const head = priceTable.createTHead().insertRow();
+  for (const g of ['Size', ...groups]) {
+    const th = document.createElement('th');
+    th.textContent = g === 'Size' ? g : groupLabel(g);
+    if (g !== 'Size') th.title = (design.finishes ?? []).filter((f: any) => f.group === g).map((f: any) => f.label).join(', ');
+    head.append(th);
+  }
+  const body = priceTable.createTBody();
+  for (const size of sizes) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = size;
+    for (const g of groups) {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '1';
+      input.step = '1';
+      input.inputMode = 'numeric';
+      input.required = true;
+      input.dataset.size = size;
+      input.dataset.group = g;
+      input.setAttribute('aria-label', `${groupLabel(g)} price for ${size}`);
+      const v = design.pricing?.[g]?.[size];
+      input.value = typeof v === 'number' ? String(v) : '';
+      input.addEventListener('input', syncPricesToJson);
+      tr.insertCell().append(input);
+    }
+  }
+}
+
+/** Prices typed in the table; `strict` stops on an empty or invalid box. */
+function readPriceTable(strict: boolean): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const input of priceTable.querySelectorAll<HTMLInputElement>('input')) {
+    const { size = '', group = '' } = input.dataset;
+    const v = Math.round(Number(input.value));
+    if (!input.value.trim() || !(v > 0)) {
+      if (strict) throw new Error(`Enter a price for ${size} (${groupLabel(group)}).`);
+      continue;
+    }
+    (out[group] ??= {})[size] = v;
+  }
+  return out;
+}
+
+// Keep the design settings in step with the table, so both always agree.
+function syncPricesToJson() {
+  try {
+    const design = JSON.parse(jsonBox().value);
+    design.pricing = readPriceTable(false);
+    jsonBox().value = JSON.stringify(design, null, 2);
+  } catch {
+    /* design settings are mid-edit; the table is read again on save */
+  }
+}
+
 tplForm.querySelector('[name=json]')!.addEventListener('input', () => {
   try {
-    $('#tpl-preview').innerHTML = svgPreview(JSON.parse((tplForm.elements as any).json.value));
+    const design = JSON.parse((tplForm.elements as any).json.value);
+    $('#tpl-preview').innerHTML = svgPreview(design);
+    renderPriceTable(design);
   } catch {
     $('#tpl-preview').innerHTML = '<p style="color:#991b1b">Invalid JSON…</p>';
   }
@@ -286,12 +360,40 @@ $('#tpl-copy').addEventListener('click', () => {
   if (starter) openTplDialog(undefined, starter);
 });
 
+const copyAllBtn = $('#tpl-copy-all') as HTMLButtonElement;
+copyAllBtn.addEventListener('click', async () => {
+  const have = new Set(templates.map((t) => t.slug));
+  const missing = localTemplates.templates.filter((t) => !have.has(t.slug));
+  if (!missing.length) return say('All the starter layouts are already in your list.');
+  if (!confirm(`Copy ${missing.length} starter layouts into your list? The site keeps showing them with the same prices; you can then change them.`)) return;
+  copyAllBtn.disabled = true;
+  copyAllBtn.textContent = 'Copying…';
+  try {
+    // One at a time, so they keep the starter order.
+    for (const t of missing) await api('POST', 'templates', { slug: t.slug, data: t });
+    await loadAll();
+    say(`Copied ${missing.length} layouts. You can now change their prices.`);
+  } catch (err) {
+    await loadAll().catch(() => {});
+    fail(err);
+  } finally {
+    copyAllBtn.disabled = false;
+    copyAllBtn.textContent = 'Copy all starters';
+  }
+});
+
 tplForm.addEventListener('submit', async (e) => {
   if ((e.submitter as HTMLButtonElement)?.value !== 'save') return;
   e.preventDefault();
   try {
     const f = tplForm.elements as any;
-    const design = JSON.parse(f.json.value);
+    let design: any;
+    try {
+      design = JSON.parse(f.json.value);
+    } catch {
+      throw new Error('The design settings have a typing mistake. Open “Design settings (advanced)” and check it.');
+    }
+    design.pricing = readPriceTable(true);
     const chosen = [...tplForm.querySelectorAll<HTMLInputElement>('input[name=cat]:checked')].map((c) => c.value);
     if (!chosen.length) throw new Error('Tick at least one category for this template.');
     const previewFile: File | undefined = f.preview_file.files?.[0];
@@ -317,6 +419,7 @@ tplForm.addEventListener('submit', async (e) => {
 });
 
 function renderTemplates() {
+  fillBulkChoices();
   const list = $('#tpl-list');
   list.innerHTML = '';
   if (!templates.length) {
@@ -349,6 +452,134 @@ function renderTemplates() {
     list.append(div);
   }
 }
+
+// ---------- change prices for all frames ----------
+
+const bulkForm = $('#bulk-form') as unknown as HTMLFormElement;
+const bulkPreview = $('#bulk-preview');
+type PriceChange = { row: TplRow; size: string; group: string; from: number; to: number };
+let pendingChanges: PriceChange[] = [];
+
+function fillSelect(sel: HTMLSelectElement, first: string, values: string[]) {
+  const keep = sel.value;
+  sel.innerHTML = '';
+  sel.append(new Option(first, ''));
+  for (const v of values) sel.append(new Option(v, v));
+  sel.value = values.includes(keep) ? keep : '';
+}
+
+function fillBulkChoices() {
+  const f = bulkForm.elements as any;
+  const cats = new Set<string>();
+  const sizes = new Set<string>();
+  for (const row of templates) {
+    const d: any = row.data;
+    for (const c of Array.isArray(d.categories) && d.categories.length ? d.categories : [d.category]) if (c) cats.add(c);
+    for (const s of d.sizes ?? []) sizes.add(s);
+  }
+  fillSelect(f.cat, 'All layouts', [...cats]);
+  fillSelect(f.size, 'All sizes', [...sizes]);
+}
+
+function newPrice(old: number, mode: string, amount: number, endIn9: boolean) {
+  let v =
+    mode === 'pct-up' ? old * (1 + amount / 100)
+    : mode === 'pct-down' ? old * (1 - amount / 100)
+    : mode === 'amt-up' ? old + amount
+    : mode === 'amt-down' ? old - amount
+    : amount;
+  // Up to the next price ending in 9 (823 → 829, 749 stays 749).
+  v = endIn9 ? Math.ceil((v + 1) / 10) * 10 - 1 : Math.round(v);
+  return Math.max(1, v);
+}
+
+const hideBulkPreview = () => {
+  bulkPreview.hidden = true;
+  pendingChanges = [];
+};
+bulkForm.addEventListener('input', hideBulkPreview);
+$('#bulk-cancel').addEventListener('click', hideBulkPreview);
+
+bulkForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!templates.length) return say('Your list has no layouts yet. Click “Copy all starters” first, then change prices here.', false);
+  const f = bulkForm.elements as any;
+  const amount = Number(f.amount.value);
+  if (!(amount >= 0)) return say('Enter an amount.', false);
+  if (f.mode.value === 'set' && amount < 1) return say('Enter the new price in ₹.', false);
+  const changes: PriceChange[] = [];
+  for (const row of templates) {
+    const d: any = row.data;
+    const cats: string[] = Array.isArray(d.categories) && d.categories.length ? d.categories : [d.category];
+    if (f.cat.value && !cats.includes(f.cat.value)) continue;
+    for (const [group, bySize] of Object.entries<Record<string, number>>(d.pricing ?? {})) {
+      if (f.group.value && group !== f.group.value) continue;
+      for (const [size, from] of Object.entries(bySize)) {
+        if (f.size.value && size !== f.size.value) continue;
+        const to = newPrice(from, f.mode.value, amount, f.nine.checked);
+        if (to !== from) changes.push({ row, size, group, from, to });
+      }
+    }
+  }
+  pendingChanges = changes;
+  const table = $('#bulk-table') as unknown as HTMLTableElement;
+  table.innerHTML = '';
+  const layouts = new Set(changes.map((c) => c.row.id)).size;
+  $('#bulk-summary').textContent = changes.length
+    ? `${changes.length} price${changes.length === 1 ? '' : 's'} will change in ${layouts} layout${layouts === 1 ? '' : 's'}:`
+    : 'Nothing would change with these choices.';
+  ($('#bulk-apply') as HTMLButtonElement).hidden = !changes.length;
+  if (changes.length) {
+    const head = table.createTHead().insertRow();
+    for (const t of ['Layout', 'Now', 'New']) {
+      const th = document.createElement('th');
+      th.textContent = t;
+      head.append(th);
+    }
+    const body = table.createTBody();
+    for (const c of changes) {
+      const tr = body.insertRow();
+      const name = tr.insertCell();
+      name.className = 'price-table__name';
+      const small = document.createElement('small');
+      small.textContent = `${c.size} · ${groupLabel(c.group)}`;
+      name.append(String((c.row.data as any).name ?? c.row.slug), document.createElement('br'), small);
+      tr.insertCell().textContent = `₹${c.from.toLocaleString('en-IN')}`;
+      const td = tr.insertCell();
+      td.textContent = `₹${c.to.toLocaleString('en-IN')}`;
+      td.className = c.to > c.from ? 'is-up' : 'is-down';
+    }
+  }
+  bulkPreview.hidden = false;
+});
+
+$('#bulk-apply').addEventListener('click', async () => {
+  const changes = pendingChanges;
+  if (!changes.length) return;
+  if (!confirm(`Change ${changes.length} prices on the live site now?`)) return;
+  const btn = $('#bulk-apply') as HTMLButtonElement;
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  try {
+    const byRow = new Map<string, PriceChange[]>();
+    for (const c of changes) byRow.set(c.row.id, [...(byRow.get(c.row.id) ?? []), c]);
+    for (const list of byRow.values()) {
+      const row = list[0].row;
+      const data: any = structuredClone(row.data);
+      for (const c of list) data.pricing[c.group][c.size] = c.to;
+      await api('POST', 'templates', { id: row.id, slug: row.slug, data });
+    }
+    hideBulkPreview();
+    await loadAll();
+    say(`Updated ${changes.length} prices in ${byRow.size} layouts. They are live on the site now.`);
+  } catch (err) {
+    await loadAll().catch(() => {});
+    fail(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Apply';
+  }
+});
 
 // ---------- reviews & FAQs ----------
 

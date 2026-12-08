@@ -101,8 +101,9 @@
         <div class="admin-panel" role="tabpanel" id="panel-frames" aria-labelledby="tab-frames" hidden>
         <section class="admin-card">
           <h2>Frame templates</h2>
-          <p>The layouts customers personalise. Until you add one here, the site shows its built-in starter layouts; “Copy a starter” brings one in so you can change its prices and sizes.</p>
+          <p>The layouts customers personalise. Until you add one here, the site shows its built-in starter layouts. Once any layout is saved here, the site shows only the layouts in this list, so use “Copy all starters” first to bring all of them in together, then change their prices.</p>
           <div class="admin-actions">
+            <button id="tpl-copy-all" class="btn btn--primary btn--sm" type="button">Copy all starters</button>
             <button id="tpl-new" class="btn btn--ghost btn--sm" type="button">New template</button>
             <label class="admin-field" style="display:flex;align-items:center;gap:8px">
               <select id="tpl-starter" aria-label="Starter template" style="min-width:220px"></select>
@@ -110,6 +111,50 @@
             <button id="tpl-copy" class="btn btn--ghost btn--sm" type="button">Copy a starter</button>
           </div>
           <div id="tpl-list" style="margin-top:8px"></div>
+        </section>
+
+        <section class="admin-card" id="bulk-card">
+          <h2>Change prices for all frames</h2>
+          <p>Change many prices at once: for example raise every price by 10%, or set every 8 × 12 in framed price to ₹799. Check the preview, then apply. It changes the layouts saved in the list above.</p>
+          <form id="bulk-form" class="admin-grid">
+            <label class="admin-field">Which layouts
+              <select name="cat"><option value="">All layouts</option></select>
+            </label>
+            <label class="admin-field">Which sizes
+              <select name="size"><option value="">All sizes</option></select>
+            </label>
+            <label class="admin-field">Which prices
+              <select name="group">
+                <option value="">Framed and canvas</option>
+                <option value="framed">Framed only</option>
+                <option value="canvas">Canvas only</option>
+              </select>
+            </label>
+            <label class="admin-field">Change
+              <select name="mode">
+                <option value="pct-up">Increase by %</option>
+                <option value="pct-down">Decrease by %</option>
+                <option value="amt-up">Increase by ₹</option>
+                <option value="amt-down">Decrease by ₹</option>
+                <option value="set">Set to ₹</option>
+              </select>
+            </label>
+            <label class="admin-field">Amount <input name="amount" type="number" min="0" step="any" inputmode="decimal" required placeholder="10" /></label>
+            <label class="admin-field" style="display:flex;align-items:center;gap:8px;align-self:end;min-height:42px">
+              <input name="nine" type="checkbox" checked style="width:auto;min-height:0" /> Round to end in 9 (₹823 → ₹829)
+            </label>
+            <div class="admin-field--wide admin-actions">
+              <button class="btn btn--ghost" type="submit">Preview changes</button>
+            </div>
+          </form>
+          <div id="bulk-preview" hidden>
+            <p id="bulk-summary" style="font-weight:600;margin:14px 0 8px"></p>
+            <div class="bulk-table-wrap"><table class="price-table" id="bulk-table"></table></div>
+            <div class="admin-actions" style="margin-top:12px">
+              <button id="bulk-apply" class="btn btn--primary" type="button">Apply</button>
+              <button id="bulk-cancel" class="btn btn--ghost" type="button">Cancel</button>
+            </div>
+          </div>
         </section>
 
         <section class="admin-card">
@@ -203,10 +248,18 @@
         </fieldset>
         <label class="admin-field">Catalog image (optional) <input type="file" name="preview_file" accept="image/*" /></label>
         <label class="admin-field admin-field--wide">Description <textarea name="description" style="font-family:inherit;font-size:0.95rem;min-height:70px"></textarea></label>
-        <label class="admin-field admin-field--wide">
-          Design (JSON): aspect, slots, texts, sizes, finishes, pricing
-          <textarea name="json" rows="14" required></textarea>
-        </label>
+        <fieldset class="admin-field admin-field--wide" style="border:0;padding:0;margin:0">
+          <legend style="padding:0;margin-bottom:6px">Prices (₹) for each size</legend>
+          <div class="bulk-table-wrap"><table class="price-table" id="tpl-prices"></table></div>
+          <p class="muted" style="font-size:0.85rem;margin:6px 0 0">“Framed” is the price for every frame colour; canvas has its own price. Add or remove sizes in the design settings below.</p>
+        </fieldset>
+        <details class="admin-field--wide">
+          <summary style="cursor:pointer;font-weight:600">Design settings (advanced): layout, sizes, finishes</summary>
+          <label class="admin-field" style="margin-top:8px">
+            Design (JSON): aspect, slots, texts, sizes, finishes, pricing
+            <textarea name="json" rows="14" required></textarea>
+          </label>
+        </details>
         <div class="admin-field--wide" id="tpl-preview" style="max-width:260px;margin:0 auto"></div>
         <div class="admin-field--wide admin-actions">
           <button class="btn btn--primary" value="save">Save template</button>
