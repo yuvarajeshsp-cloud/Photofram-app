@@ -11,7 +11,27 @@ import { describeRule, discountFor, type DiscountRule } from '../../lib/offers';
 
 const ArDialog = lazy(() => import('../ar/ArDialog'));
 
-type SlotState = { img: HTMLImageElement; dx: number; dy: number; zoom: number };
+/** img: the customer's original photo (used for the order / print image).
+ *  preview: a smaller copy drawn while designing, so dragging stays smooth
+ *  on phones even with 12–50 MP camera photos. */
+type SlotState = { img: HTMLImageElement; preview: CanvasImageSource; dx: number; dy: number; zoom: number };
+
+const PREVIEW_PHOTO_MAX = 1600;
+
+/** Scales a photo down for the live preview (the original is kept for export). */
+function previewOf(img: HTMLImageElement): CanvasImageSource {
+  const long = Math.max(img.naturalWidth, img.naturalHeight);
+  if (long <= PREVIEW_PHOTO_MAX) return img;
+  const k = PREVIEW_PHOTO_MAX / long;
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k);
+  c.height = Math.round(img.naturalHeight * k);
+  const ctx = c.getContext('2d');
+  if (!ctx) return img;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
 
 interface Props {
   template: FrameTemplate;
@@ -160,7 +180,8 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
           const cover = Math.max(r.w / st.img.naturalWidth, r.h / st.img.naturalHeight) * st.zoom;
           const iw = st.img.naturalWidth * cover;
           const ih = st.img.naturalHeight * cover;
-          ctx.drawImage(st.img, r.x + r.w / 2 - iw / 2 + st.dx * r.w, r.y + r.h / 2 - ih / 2 + st.dy * r.h, iw, ih);
+          // Export (order image) uses the original photo; the live preview the smaller copy.
+          ctx.drawImage(forExport ? st.img : st.preview, r.x + r.w / 2 - iw / 2 + st.dx * r.w, r.y + r.h / 2 - ih / 2 + st.dy * r.h, iw, ih);
         } else {
           ctx.fillStyle = '#eceef2';
           ctx.fill(path);
@@ -247,7 +268,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
 
   const addPhoto = (slotId: string, file: File) => {
     const img = new Image();
-    img.onload = () => setSlots((prev) => ({ ...prev, [slotId]: { img, dx: 0, dy: 0, zoom: 1 } }));
+    img.onload = () => setSlots((prev) => ({ ...prev, [slotId]: { img, preview: previewOf(img), dx: 0, dy: 0, zoom: 1 } }));
     img.src = URL.createObjectURL(file);
     setSelected(slotId);
   };
@@ -273,7 +294,11 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     // phone browsers only let a page open the file picker from a finished
     // tap, not from the moment the finger touches down.
     if (!st) return;
-    (e.target as Element).setPointerCapture(e.pointerId);
+    // Keep receiving the finger's moves even if it slides off the canvas.
+    // Never let a failed capture stop the drag from starting.
+    try {
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    } catch {}
     dragRef.current = { slotId: s.id, startX: p.x, startY: p.y, dx0: st.dx, dy0: st.dy };
   };
 
@@ -283,10 +308,15 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     if (s && !slots[s.id]) pickFor(s.id);
   };
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  // Moves are applied at most once per screen frame: phones send many more
+  // touch moves than they can redraw.
+  const moveRef = useRef<{ x: number; y: number } | null>(null);
+  const frameRef = useRef(0);
+  const applyMove = () => {
+    frameRef.current = 0;
     const d = dragRef.current;
-    if (!d) return;
-    const p = canvasPoint(e);
+    const p = moveRef.current;
+    if (!d || !p) return;
     const r = slotRect(t.slots.find((x) => x.id === d.slotId)!);
     setSlots((prev) => {
       const st = prev[d.slotId];
@@ -294,7 +324,33 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     });
   };
 
-  const onPointerUp = () => (dragRef.current = null);
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!dragRef.current) return;
+    moveRef.current = canvasPoint(e);
+    if (!frameRef.current) frameRef.current = requestAnimationFrame(applyMove);
+  };
+
+  const onPointerUp = () => {
+    if (frameRef.current) {
+      cancelAnimationFrame(frameRef.current);
+      applyMove();
+    }
+    dragRef.current = null;
+    moveRef.current = null;
+  };
+
+  // Belt and braces for phone browsers that still try to scroll or zoom the
+  // page while a finger drags a photo: block the page gesture only during a drag
+  // (taps stay untouched, so tapping an empty spot still opens the picker).
+  useEffect(() => {
+    const c = canvasRef.current;
+    if (!c) return;
+    const block = (e: TouchEvent) => {
+      if (dragRef.current && e.cancelable) e.preventDefault();
+    };
+    c.addEventListener('touchmove', block, { passive: false });
+    return () => c.removeEventListener('touchmove', block);
+  }, [view]);
   const selectedState = selected ? slots[selected] : undefined;
 
   const dpiWarning = useMemo(() => {
