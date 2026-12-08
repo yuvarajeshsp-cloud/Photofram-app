@@ -8,15 +8,17 @@ import type { FrameTemplate, PhotoSlot } from '../../lib/templates';
 import { FONT_STACKS, WALLS, formatINR, parseSize, priceFor, slotPath } from '../../lib/templates';
 import { currentWall, isCustomWall, setWall, type WallChoice } from '../../scripts/walls';
 import { describeRule, discountFor, type DiscountRule } from '../../lib/offers';
+import { FILTERS, NO_EDITS, TILT_LIMIT, autoEnhance, describeEdits, editKey, photoScale, renderEdited, sizeOf, type FilterId, type PhotoEdits } from '../../lib/photoEdits';
 
 const ArDialog = lazy(() => import('../ar/ArDialog'));
 
 /** img: the customer's original photo (used for the order / print image).
  *  preview: a smaller copy drawn while designing, so dragging stays smooth
  *  on phones even with 12–50 MP camera photos. */
-type SlotState = { img: HTMLImageElement; preview: CanvasImageSource; dx: number; dy: number; zoom: number };
+type SlotState = { img: HTMLImageElement; preview: CanvasImageSource; dx: number; dy: number; zoom: number; edits: PhotoEdits };
 
-const PREVIEW_PHOTO_MAX = 1600;
+const PREVIEW_PHOTO_MAX = 1200;
+const ZOOM_MAX = 4;
 
 /** Scales a photo down for the live preview (the original is kept for export). */
 function previewOf(img: HTMLImageElement): CanvasImageSource {
@@ -144,8 +146,23 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     [geo],
   );
 
+  // Edited copies of each photo (quarter turns, mirror, colours), cached so
+  // dragging and zooming don't redo the pixel work. 'preview' for the live
+  // design, 'original' for the full-size order image.
+  const editedRef = useRef(new Map<string, { key: string; src: CanvasImageSource }>());
+  const editedSource = useCallback((slotId: string, st: SlotState, hiRes: boolean): CanvasImageSource => {
+    const base = hiRes ? st.img : st.preview;
+    const key = `${st.img.src}|${hiRes ? 'o' : 'p'}|${editKey(st.edits)}`;
+    const id = `${slotId}:${hiRes ? 'o' : 'p'}`;
+    const hit = editedRef.current.get(id);
+    if (hit?.key === key) return hit.src;
+    const src = renderEdited(base, st.edits);
+    editedRef.current.set(id, { key, src });
+    return src;
+  }, []);
+
   const draw = useCallback(
-    (ctx: CanvasRenderingContext2D, scale: number, forExport: boolean) => {
+    (ctx: CanvasRenderingContext2D, scale: number, forExport: boolean, hiRes = false) => {
       const W = geo.W * scale;
       const H = geo.H * scale;
       const pad = geo.pad * scale;
@@ -177,11 +194,20 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
         ctx.save();
         ctx.clip(path);
         if (st) {
-          const cover = Math.max(r.w / st.img.naturalWidth, r.h / st.img.naturalHeight) * st.zoom;
-          const iw = st.img.naturalWidth * cover;
-          const ih = st.img.naturalHeight * cover;
-          // Export (order image) uses the original photo; the live preview the smaller copy.
-          ctx.drawImage(forExport ? st.img : st.preview, r.x + r.w / 2 - iw / 2 + st.dx * r.w, r.y + r.h / 2 - ih / 2 + st.dy * r.h, iw, ih);
+          // The full-size order image uses the original photo; everything else the smaller copy.
+          const src = editedSource(s.id, st, hiRes);
+          const { w: sw, h: sh } = sizeOf(src);
+          const k = photoScale(sw, sh, r.w, r.h, st.edits, st.zoom);
+          const iw = sw * k;
+          const ih = sh * k;
+          if (st.edits.fit) {
+            // "Fit": the whole photo shows, on a white mount inside the spot.
+            ctx.fillStyle = '#ffffff';
+            ctx.fill(path);
+          }
+          ctx.translate(r.x + r.w / 2 + st.dx * r.w, r.y + r.h / 2 + st.dy * r.h);
+          if (st.edits.tilt) ctx.rotate((st.edits.tilt * Math.PI) / 180);
+          ctx.drawImage(src, -iw / 2, -ih / 2, iw, ih);
         } else {
           ctx.fillStyle = '#eceef2';
           ctx.fill(path);
@@ -225,7 +251,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
       }
       ctx.restore();
     },
-    [t, geo, slots, texts, selected, finish],
+    [t, geo, slots, texts, selected, finish, editedSource],
   );
 
   useEffect(() => {
@@ -247,7 +273,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
       off.width = Math.round(geo.totalW * scale);
       off.height = Math.round(geo.totalH * scale);
       const ctx = off.getContext('2d');
-      if (ctx) draw(ctx, scale, true);
+      if (ctx) draw(ctx, scale, true, longSide >= EXPORT_LONG_SIDE);
       return off;
     },
     [geo, draw],
@@ -268,7 +294,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
 
   const addPhoto = (slotId: string, file: File) => {
     const img = new Image();
-    img.onload = () => setSlots((prev) => ({ ...prev, [slotId]: { img, preview: previewOf(img), dx: 0, dy: 0, zoom: 1 } }));
+    img.onload = () => setSlots((prev) => ({ ...prev, [slotId]: { img, preview: previewOf(img), dx: 0, dy: 0, zoom: 1, edits: NO_EDITS } }));
     img.src = URL.createObjectURL(file);
     setSelected(slotId);
   };
@@ -284,7 +310,50 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
       return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
     });
 
+  // Two fingers on a placed photo: pinch to zoom, turn to straighten.
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{ slotId: string; dist0: number; angle0: number; zoom0: number; tilt0: number } | null>(null);
+  const pinchFrameRef = useRef(0);
+  const twoFingers = () => {
+    const [a, b] = [...pointersRef.current.values()];
+    return { dist: Math.hypot(b.x - a.x, b.y - a.y), angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI };
+  };
+  const applyPinch = () => {
+    pinchFrameRef.current = 0;
+    const g = pinchRef.current;
+    if (!g || pointersRef.current.size < 2) return;
+    const { dist, angle } = twoFingers();
+    let turn = angle - g.angle0;
+    if (turn > 180) turn -= 360;
+    if (turn < -180) turn += 360;
+    const zoom = Math.min(ZOOM_MAX, Math.max(1, g.zoom0 * (dist / Math.max(1, g.dist0))));
+    const tilt = Math.round(Math.min(TILT_LIMIT, Math.max(-TILT_LIMIT, g.tilt0 + turn)) * 2) / 2;
+    setSlots((prev) => {
+      const st = prev[g.slotId];
+      return st ? { ...prev, [g.slotId]: { ...st, zoom, edits: { ...st.edits, tilt } } } : prev;
+    });
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
+    // A new first finger starts a fresh gesture (drops any finger we missed lifting).
+    if (e.isPrimary) {
+      pointersRef.current.clear();
+      pinchRef.current = null;
+    }
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2) {
+      const slotId = dragRef.current?.slotId ?? selected;
+      const st = slotId ? slots[slotId] : undefined;
+      if (slotId && st) {
+        try {
+          (e.currentTarget as Element).setPointerCapture(e.pointerId);
+        } catch {}
+        const { dist, angle } = twoFingers();
+        pinchRef.current = { slotId, dist0: dist, angle0: angle, zoom0: st.zoom, tilt0: st.edits.tilt };
+        dragRef.current = null;
+      }
+      return;
+    }
     const p = canvasPoint(e);
     const s = hitSlot(p.x, p.y);
     if (!s) return setSelected(null);
@@ -325,12 +394,27 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
+    if (pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinchRef.current) {
+      if (!pinchFrameRef.current) pinchFrameRef.current = requestAnimationFrame(applyPinch);
+      return;
+    }
     if (!dragRef.current) return;
     moveRef.current = canvasPoint(e);
     if (!frameRef.current) frameRef.current = requestAnimationFrame(applyMove);
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (e: React.PointerEvent) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pinchRef.current) {
+      if (pinchFrameRef.current) {
+        cancelAnimationFrame(pinchFrameRef.current);
+        applyPinch();
+      }
+      if (pointersRef.current.size < 2) pinchRef.current = null;
+      dragRef.current = null;
+      return;
+    }
     if (frameRef.current) {
       cancelAnimationFrame(frameRef.current);
       applyMove();
@@ -346,19 +430,44 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     const c = canvasRef.current;
     if (!c) return;
     const block = (e: TouchEvent) => {
-      if (dragRef.current && e.cancelable) e.preventDefault();
+      if ((dragRef.current || pinchRef.current) && e.cancelable) e.preventDefault();
     };
     c.addEventListener('touchmove', block, { passive: false });
     return () => c.removeEventListener('touchmove', block);
   }, [view]);
   const selectedState = selected ? slots[selected] : undefined;
 
+  const setEdits = (slotId: string, patch: (e: PhotoEdits) => Partial<PhotoEdits>, reposition = false) =>
+    setSlots((prev) => {
+      const st = prev[slotId];
+      if (!st) return prev;
+      return { ...prev, [slotId]: { ...st, ...(reposition && { dx: 0, dy: 0 }), edits: { ...st.edits, ...patch(st.edits) } } };
+    });
+  const resetPhoto = (slotId: string) =>
+    setSlots((prev) => (prev[slotId] ? { ...prev, [slotId]: { ...prev[slotId], dx: 0, dy: 0, zoom: 1, edits: NO_EDITS } } : prev));
+
+  // Small previews of each filter on the selected photo (follow its turn and mirror).
+  const filterThumbs = useMemo(() => {
+    if (!selectedState) return {} as Record<FilterId, string>;
+    const small = renderEdited(selectedState.preview, { ...NO_EDITS, rotate: selectedState.edits.rotate, flip: selectedState.edits.flip }, 96);
+    return Object.fromEntries(
+      FILTERS.map((f) => {
+        const out = renderEdited(small, { ...NO_EDITS, filter: f.id });
+        const c = out instanceof HTMLCanvasElement ? out : null;
+        return [f.id, c ? c.toDataURL('image/jpeg', 0.8) : ''];
+      }),
+    ) as Record<FilterId, string>;
+  }, [selectedState?.preview, selectedState?.edits.rotate, selectedState?.edits.flip]);
+
   const dpiWarning = useMemo(() => {
     if (!selected || !selectedState) return null;
     const inches = parseSize(size);
     const s = t.slots.find((x) => x.id === selected);
     if (!inches || !s) return null;
-    const cover = Math.max((s.w * geo.W) / selectedState.img.naturalWidth, (s.h * geo.H) / selectedState.img.naturalHeight) * selectedState.zoom;
+    const turned = selectedState.edits.rotate === 90 || selectedState.edits.rotate === 270;
+    const nw = turned ? selectedState.img.naturalHeight : selectedState.img.naturalWidth;
+    const nh = turned ? selectedState.img.naturalWidth : selectedState.img.naturalHeight;
+    const cover = photoScale(nw, nh, s.w * geo.W, s.h * geo.H, selectedState.edits, selectedState.zoom);
     const dpi = (s.w * geo.W) / cover / (s.w * inches.w);
     return dpi < 100 ? `This photo may print soft at ${size} (about ${Math.round(dpi)} DPI). A larger original will print sharper.` : null;
   }, [selected, selectedState, size, t, geo]);
@@ -396,6 +505,17 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
       `Size: ${size}`,
       `Finish: ${finish?.label}`,
       ...t.texts.map((txt) => `${txt.label}: ${texts[txt.id]?.trim() || '—'}`),
+      ...(() => {
+        // Edits per photo, so the shop can match them on the originals.
+        const lines = t.slots
+          .map((sl, i) => {
+            const st = slots[sl.id];
+            const d = st ? describeEdits(st.edits) : [];
+            return d.length ? `Photo ${i + 1}: ${d.join(', ')}` : '';
+          })
+          .filter(Boolean);
+        return lines.length ? ['Photo edits:', ...lines] : [];
+      })(),
       ...(discount > 0 && deal
         ? [
             `Price: ${formatINR(subtotal)}`,
@@ -513,37 +633,115 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
                 aria-label={`Live preview of ${t.name}. Tap a photo spot to add a photo.`}
               />
             </div>
-            {selectedState ? (
-              <div className="pfc__slot-tools">
-                <label className="pfc__zoom">
-                  Zoom
-                  <input
-                    type="range"
-                    min="1"
-                    max="3"
-                    step="0.01"
-                    value={selectedState.zoom}
-                    onChange={(e) => setSlots((prev) => ({ ...prev, [selected!]: { ...prev[selected!], zoom: Number(e.target.value) } }))}
-                  />
-                </label>
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => pickFor(selected!)}>Replace</button>
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--sm"
-                  onClick={() =>
-                    setSlots((prev) => {
-                      const next = { ...prev };
-                      delete next[selected!];
-                      return next;
-                    })
-                  }
-                >
-                  Remove
-                </button>
+            {selectedState && selected ? (
+              <div className="pfc__edit" role="group" aria-label="Edit photo">
+                <div className="pfc__edit-sliders">
+                  <label className="pfc__zoom">
+                    Zoom
+                    <input
+                      type="range"
+                      min="1"
+                      max={ZOOM_MAX}
+                      step="0.01"
+                      value={selectedState.zoom}
+                      onChange={(e) => setSlots((prev) => ({ ...prev, [selected]: { ...prev[selected], zoom: Number(e.target.value) } }))}
+                    />
+                  </label>
+                  <label className="pfc__zoom">
+                    Straighten
+                    <input
+                      type="range"
+                      min={-TILT_LIMIT}
+                      max={TILT_LIMIT}
+                      step="0.5"
+                      value={selectedState.edits.tilt}
+                      onChange={(e) => setEdits(selected, () => ({ tilt: Number(e.target.value) }))}
+                    />
+                    <span className="pfc__val">{selectedState.edits.tilt > 0 ? '+' : ''}{selectedState.edits.tilt}°</span>
+                  </label>
+                </div>
+                <div className="pfc__edit-btns">
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEdits(selected, (e) => ({ rotate: ((e.rotate + 270) % 360) as PhotoEdits['rotate'] }), true)}>
+                    Rotate left
+                  </button>
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEdits(selected, (e) => ({ rotate: ((e.rotate + 90) % 360) as PhotoEdits['rotate'] }), true)}>
+                    Rotate right
+                  </button>
+                  <button type="button" className="btn btn--ghost btn--sm" aria-pressed={selectedState.edits.flip} onClick={() => setEdits(selected, (e) => ({ flip: !e.flip }))}>
+                    Flip
+                  </button>
+                  <button type="button" className="btn btn--ghost btn--sm" aria-pressed={selectedState.edits.fit} onClick={() => setEdits(selected, (e) => ({ fit: !e.fit }), true)}>
+                    {selectedState.edits.fit ? 'Fill the spot' : 'Fit whole photo'}
+                  </button>
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEdits(selected, () => autoEnhance(selectedState.preview))}>
+                    Auto-enhance
+                  </button>
+                </div>
+                <div className="pfc__filters" role="group" aria-label="Filters">
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className="pfc__filter"
+                      aria-pressed={selectedState.edits.filter === f.id}
+                      onClick={() => setEdits(selected, () => ({ filter: f.id }))}
+                    >
+                      {filterThumbs[f.id] && <img src={filterThumbs[f.id]} alt="" />}
+                      <span>{f.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <details className="pfc__adjust">
+                  <summary>Adjust colour</summary>
+                  {(
+                    [
+                      ['brightness', 'Brightness', -50, 50],
+                      ['contrast', 'Contrast', -50, 50],
+                      ['saturation', 'Saturation', -100, 100],
+                    ] as const
+                  ).map(([key, label, min, max]) => (
+                    <label key={key} className="pfc__zoom">
+                      {label}
+                      <input
+                        type="range"
+                        min={min}
+                        max={max}
+                        step="1"
+                        value={selectedState.edits[key]}
+                        onChange={(e) => setEdits(selected, () => ({ [key]: Number(e.target.value) }))}
+                      />
+                      <span className="pfc__val">{selectedState.edits[key] > 0 ? '+' : ''}{selectedState.edits[key]}</span>
+                    </label>
+                  ))}
+                </details>
+                <div className="pfc__edit-btns">
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => pickFor(selected)}>Replace</button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() =>
+                      setSlots((prev) => {
+                        const next = { ...prev };
+                        delete next[selected];
+                        return next;
+                      })
+                    }
+                  >
+                    Remove
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    disabled={describeEdits(selectedState.edits).length === 0 && selectedState.zoom === 1 && !selectedState.dx && !selectedState.dy}
+                    onClick={() => resetPhoto(selected)}
+                  >
+                    Reset edits
+                  </button>
+                </div>
               </div>
             ) : (
               <p className="pfc__hint">
-                {ready ? 'Tap a photo to zoom it. Drag a photo to reposition it.' : 'Tap a photo spot to add a photo. Drag a photo to reposition it.'}
+                {ready ? 'Tap a photo to edit it. Drag to move it; pinch with two fingers to zoom or turn it.' : 'Tap a photo spot to add a photo. Tap a photo to edit it; drag to move it.'}
               </p>
             )}
             {dpiWarning && <p className="pfc__warn">{dpiWarning}</p>}
