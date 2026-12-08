@@ -32,8 +32,6 @@
   --hang-shadow: drop-shadow(0 1px 1.5px rgb(12 28 22 / 0.22)) drop-shadow(5px 12px 14px rgb(12 28 22 / 0.24));
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --font: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* Titles: Bodoni Moda (high-contrast serif), set lighter for a softer, elegant look. */
-  --font-display: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif;
 
   /* hub web.css names */
   --font-body: var(--font);
@@ -58,10 +56,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 ::selection { background: var(--accent); color: #fff; }
-h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; font-optical-sizing: auto; }
-h1 { font-size: clamp(2.5rem, 4.6vw, 4rem); line-height: 1.08; margin: 0 0 0.45em; }
-h2 { font-size: clamp(1.8rem, 2.7vw, 2.3rem); line-height: 1.15; margin: 0 0 0.35em; }
-h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0; margin: 0 0 0.35em; }
+/* Titles in Onest at 600 (softer than a heavy 700) with gentle tracking. */
+h1, h2, h3 { font-family: var(--font); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 4.4vw, 3.9rem); line-height: 1.06; margin: 0 0 0.45em; }
+h2 { font-size: clamp(1.7rem, 2.6vw, 2.2rem); line-height: 1.14; margin: 0 0 0.35em; }
+h3 { font-size: 1.1rem; letter-spacing: -0.01em; margin: 0 0 0.35em; }
 p { text-wrap: pretty; }
 a { color: var(--accent); text-underline-offset: 3px; }
 a:hover { color: var(--accent-hover); }
@@ -518,7 +517,7 @@ html:active-view-transition-type(slide-back)::view-transition-new(root) { animat
 }
 
 /* Brand highlight: a word or two of a heading in the accent colour */
-.hl { color: var(--accent); font-style: italic; }
+.hl { color: var(--accent); }
 
 /* Category tile arrow in burnt gold, accent on hover */
 .ctile__go { background: var(--gold-tint); color: var(--ink); }
@@ -652,6 +651,3 @@ html:active-view-transition-type(slide-back)::view-transition-new(root) { animat
 .admin-tabs__badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.75rem; display: inline-grid; place-items: center; }
 .admin-tabs__tab[aria-selected='true'] .admin-tabs__badge { background: #fff; color: var(--accent); }
 .admin-panel[hidden] { display: none; }
-
-/* Admin stays a plain working screen: headings in the UI font. */
-.admin-body h1, .admin-body h2, .admin-body h3 { font-family: var(--font); font-weight: 700; letter-spacing: -0.02em; }
