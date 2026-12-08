@@ -23,17 +23,17 @@ colors:
   wall-white: "#f1eee6"
 typography:
   display:
-    fontFamily: "Onest, system-ui, sans-serif"
-    fontSize: "clamp(2.4rem, 4.4vw, 3.9rem)"
-    fontWeight: 700
-    lineHeight: 1.04
-    letterSpacing: "-0.03em"
+    fontFamily: "Bodoni Moda, serif"
+    fontSize: "clamp(2.5rem, 4.6vw, 4rem)"
+    fontWeight: 500
+    lineHeight: 1.08
+    letterSpacing: "-0.01em"
   heading:
-    fontFamily: "Onest, system-ui, sans-serif"
-    fontSize: "clamp(1.7rem, 2.6vw, 2.2rem)"
-    fontWeight: 700
-    lineHeight: 1.12
-    letterSpacing: "-0.03em"
+    fontFamily: "Bodoni Moda, serif"
+    fontSize: "clamp(1.8rem, 2.7vw, 2.3rem)"
+    fontWeight: 500
+    lineHeight: 1.15
+    letterSpacing: "-0.01em"
   body:
     fontFamily: "Onest, system-ui, sans-serif"
     fontSize: "1rem"
@@ -121,11 +121,11 @@ We never guess a visitor's gender. Order: a `?look=` link (ads aimed at women li
 
 ## Typography
 
-One family, Onest, for everything in the interface. Great Vibes appears only inside frames as the customer's script text.
+Titles (h1–h3) in **Bodoni Moda**, a high-contrast serif set at weight 500 (600 for small h3) so headings read soft and elegant; accent words in headings are Bodoni italic in the accent colour. Everything else in the interface (body, buttons, labels, prices) stays in **Onest**. Great Vibes appears only inside frames as the customer's script text. Admin headings stay in Onest.
 
 ### Hierarchy
-- Display: 700, clamp(2.4rem → 3.9rem), line-height 1.04, tracking -0.03em, balanced.
-- Heading: 700, clamp(1.7rem → 2.2rem). Small heading 1.1rem.
+- Display (Bodoni Moda): 500, clamp(2.5rem → 4rem), line-height 1.08, tracking -0.01em, balanced.
+- Heading (Bodoni Moda): 500, clamp(1.8rem → 2.3rem). Small heading 1.15rem at 600.
 - Body: 400, 1rem / 1.6; lede 1.15rem in ink-soft, max 44ch.
 - Labels and choices: 600 at 0.9–0.95rem; prices use tabular figures.
 
