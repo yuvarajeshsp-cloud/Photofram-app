@@ -252,7 +252,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     setSelected(slotId);
   };
 
-  const canvasPoint = (e: React.PointerEvent) => {
+  const canvasPoint = (e: React.PointerEvent | React.MouseEvent) => {
     const rect = canvasRef.current!.getBoundingClientRect();
     return { x: ((e.clientX - rect.left) / rect.width) * geo.totalW, y: ((e.clientY - rect.top) / rect.height) * geo.totalH };
   };
@@ -269,9 +269,18 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     if (!s) return setSelected(null);
     setSelected(s.id);
     const st = slots[s.id];
-    if (!st) return pickFor(s.id);
+    // An empty spot opens the photo picker on the completed tap (onClick):
+    // phone browsers only let a page open the file picker from a finished
+    // tap, not from the moment the finger touches down.
+    if (!st) return;
     (e.target as Element).setPointerCapture(e.pointerId);
     dragRef.current = { slotId: s.id, startX: p.x, startY: p.y, dx0: st.dx, dy0: st.dy };
+  };
+
+  const onCanvasClick = (e: React.MouseEvent) => {
+    const p = canvasPoint(e);
+    const s = hitSlot(p.x, p.y);
+    if (s && !slots[s.id]) pickFor(s.id);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -394,7 +403,11 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
         ref={fileRef}
         type="file"
         accept="image/*"
-        hidden
+        // Visually hidden rather than display:none, which some iPhone
+        // browsers refuse to open from script.
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={(e) => {
           const f = e.target.files?.[0];
           const slotId = pendingSlotRef.current ?? selected;
@@ -440,6 +453,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
+                onClick={onCanvasClick}
                 aria-label={`Live preview of ${t.name}. Tap a photo spot to add a photo.`}
               />
             </div>
