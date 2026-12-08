@@ -21,13 +21,13 @@ const range = priceRange(t);
       </div>
       <p style="margin:0;font-weight:600">From {formatINR(range.min)}</p>
     </div>
-    <FrameCustomizer client:load template={t} whatsapp={site.whatsapp} brandName={site.name} shipping={site.shipping} unavailableFinishes={content.settings.unavailable_finishes ?? []} />
+    <FrameCustomizer client:load template={t} whatsapp={site.whatsapp} brandName={site.name} shipping={site.shipping} upiId={String((content.settings as { upi_id?: string }).upi_id ?? "").trim()} unavailableFinishes={content.settings.unavailable_finishes ?? []} />
   </section>
   <section class="section section--tint">
     <div class="container prose">
       <h2 style="margin-top:0">Good to know</h2>
       <ul>
-        <li>Your photos stay on your device while you design; share the originals on WhatsApp when you order.</li>
+        <li>Your photos stay on your device while you design; they are uploaded securely only when you order, and deleted 30 days after delivery.</li>
         <li>Orders are processed within {site.shipping.processing_days}. For occasions, order {site.shipping.occasion_lead_days} working days ahead.</li>
         <li>Free shipping above ₹{site.shipping.free_above}; a flat ₹{site.shipping.flat_fee} below that.</li>
         <li>Printed colours can differ slightly (about 10–20%) from what you see on screen.</li>

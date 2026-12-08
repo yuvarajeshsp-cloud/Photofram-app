@@ -23,10 +23,20 @@
       "migrations_dir": "../migrations"
     }
   ],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "photofram-media" }],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "photofram-media" },
+    // Order photos + print files (private). Deleted 30 days after delivery by the daily trigger.
+    { "binding": "ORDER_FILES", "bucket_name": "framore-orders" }
+  ],
+  // 02:30 India time every day: delete photos of orders closed 30+ days ago.
+  "triggers": { "crons": ["0 21 * * *"] },
   "vars": {
     "ACCESS_TEAM_DOMAIN": "small-rain-35c8.cloudflareaccess.com",
     "ACCESS_AUD": "d27a8f00d8928b2bd9f7ab9ea2f918ee0a72b30cf5a8fd719b7dc17664c9e5c5",
-    "PUBLIC_SITE_URL": "https://www.framore.workers.dev"
+    "PUBLIC_SITE_URL": "https://www.framore.workers.dev",
+    // Order storage: "d1"/"r2" today; "supabase" once SUPABASE_URL and the
+    // SUPABASE_SERVICE_ROLE_KEY secret are set (same on the www Worker).
+    "ORDERS_BACKEND": "d1",
+    "ORDER_FILES_BACKEND": "r2"
   }
 }

@@ -11,11 +11,12 @@ import { describeRule, discountFor, type DiscountRule } from '../../lib/offers';
 import { FILTERS, NO_EDITS, TILT_LIMIT, autoEnhance, describeEdits, editKey, photoScale, renderEdited, sizeOf, type FilterId, type PhotoEdits } from '../../lib/photoEdits';
 
 const ArDialog = lazy(() => import('../ar/ArDialog'));
+const Checkout = lazy(() => import('./Checkout'));
 
 /** img: the customer's original photo (used for the order / print image).
  *  preview: a smaller copy drawn while designing, so dragging stays smooth
  *  on phones even with 12–50 MP camera photos. */
-type SlotState = { img: HTMLImageElement; preview: CanvasImageSource; dx: number; dy: number; zoom: number; edits: PhotoEdits };
+type SlotState = { img: HTMLImageElement; file: File; preview: CanvasImageSource; dx: number; dy: number; zoom: number; edits: PhotoEdits };
 
 const PREVIEW_PHOTO_MAX = 1200;
 const ZOOM_MAX = 4;
@@ -40,12 +41,19 @@ interface Props {
   whatsapp: string;
   brandName: string;
   shipping: { flat_fee: number; free_above: number };
+  /** Shop's UPI id for "pay now" after ordering (admin); empty to hide. */
+  upiId?: string;
   /** Finish ids the owner marked as not available in admin. */
   unavailableFinishes?: string[];
 }
 
 const PREVIEW_LONG_SIDE = 1400;
 const EXPORT_LONG_SIDE = 2000;
+/** Long side of the design file uploaded with an order (fits phone canvas limits). */
+const PRINT_LONG_SIDE = 3600;
+/** Originals above this are re-saved as JPEG before upload (the server takes up to 25 MB). */
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+const UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif'];
 const WALL_LONG_SIDE = 800;
 // Room drawn at 128 × 96 inches (a 10.7 ft wide, 8 ft tall wall section).
 const ROOM_W_IN = 128;
@@ -62,7 +70,7 @@ const Icon = {
   wa: <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.2 21.8l5.1-1.3A9.7 9.7 0 1 0 12 2.2Zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .2-1.2c-.1-.1-.3-.2-.6-.3Z" /></svg>,
 };
 
-export default function FrameCustomizer({ template: t, whatsapp, brandName, shipping, unavailableFinishes = [] }: Props) {
+export default function FrameCustomizer({ template: t, whatsapp, brandName, shipping, upiId = '', unavailableFinishes = [] }: Props) {
   const isAvailable = (id: string) => !unavailableFinishes.includes(id);
   const noneAvailable = !t.finishes.some((f) => isAvailable(f.id));
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -76,7 +84,6 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
   const [view, setView] = useState<'design' | 'wall'>('design');
   const [wall, setWallState] = useState<WallChoice>(WALLS[0].id);
   const [wallImg, setWallImg] = useState<string | null>(null);
-  const [ordering, setOrdering] = useState(false);
   const [arOpen, setArOpen] = useState(false);
   const [arUsed, setArUsed] = useState(false);
   const dragRef = useRef<{ slotId: string; startX: number; startY: number; dx0: number; dy0: number } | null>(null);
@@ -294,7 +301,7 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
 
   const addPhoto = (slotId: string, file: File) => {
     const img = new Image();
-    img.onload = () => setSlots((prev) => ({ ...prev, [slotId]: { img, preview: previewOf(img), dx: 0, dy: 0, zoom: 1, edits: NO_EDITS } }));
+    img.onload = () => setSlots((prev) => ({ ...prev, [slotId]: { img, file, preview: previewOf(img), dx: 0, dy: 0, zoom: 1, edits: NO_EDITS } }));
     img.src = URL.createObjectURL(file);
     setSelected(slotId);
   };
@@ -497,37 +504,45 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
     };
   }, [size, geo, finish, t, renderTo]);
 
-  const orderMessage = () =>
-    [
-      `Hi ${brandName}! I'd like to order this frame:`,
-      '',
-      `Layout: ${t.name}`,
-      `Size: ${size}`,
-      `Finish: ${finish?.label}`,
-      ...t.texts.map((txt) => `${txt.label}: ${texts[txt.id]?.trim() || '—'}`),
-      ...(() => {
-        // Edits per photo, so the shop can match them on the originals.
-        const lines = t.slots
-          .map((sl, i) => {
-            const st = slots[sl.id];
-            const d = st ? describeEdits(st.edits) : [];
-            return d.length ? `Photo ${i + 1}: ${d.join(', ')}` : '';
-          })
-          .filter(Boolean);
-        return lines.length ? ['Photo edits:', ...lines] : [];
-      })(),
-      ...(discount > 0 && deal
-        ? [
-            `Price: ${formatINR(subtotal)}`,
-            coupon ? `Coupon ${deal.code}: −${formatINR(discount)}` : `${deal.label} (code ${deal.code}): −${formatINR(discount)}`,
-            `Total: ${formatINR(price)} (${shipText})`,
-          ]
-        : [`Price: ${formatINR(price)} (${shipText})`]),
-      '',
-      `I'm sharing my design preview and will attach my ${t.slots.length} original photo${t.slots.length > 1 ? 's' : ''} here.`,
-    ].join('\n');
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutUsed, setCheckoutUsed] = useState(false);
 
-  const order = async () => {
+  // What the server needs to price and save the order (it works the price out again).
+  const checkoutRequest = () => ({
+    item: {
+      template: t.slug,
+      size,
+      finish: finish?.id ?? '',
+      texts: Object.fromEntries(t.texts.map((txt) => [txt.id, texts[txt.id]?.trim() ?? ''])),
+      photos: t.slots.map((sl) => ({ slot: sl.id, edits: slots[sl.id] ? describeEdits(slots[sl.id]!.edits) : [] })),
+    },
+    ...(coupon ? { coupon: coupon.code } : referral && discount > 0 ? { referral: referral.code } : {}),
+  });
+
+  // The finished design plus each original photo (as chosen, so the shop prints from full quality).
+  const checkoutFiles = async () => {
+    const out: { name: string; blob: Blob }[] = [];
+    const print = await new Promise<Blob | null>((res) => renderTo(PRINT_LONG_SIDE).toBlob(res, 'image/jpeg', 0.92));
+    if (print) out.push({ name: 'print', blob: print });
+    for (const [i, sl] of t.slots.entries()) {
+      const st = slots[sl.id];
+      if (!st) continue;
+      let blob: Blob = st.file;
+      if (!UPLOAD_TYPES.includes(st.file.type) || st.file.size > MAX_UPLOAD_BYTES) {
+        // Unknown type or very large: save the decoded photo as a JPEG instead.
+        const k = Math.min(1, 6000 / Math.max(st.img.naturalWidth, st.img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(st.img.naturalWidth * k);
+        c.height = Math.round(st.img.naturalHeight * k);
+        c.getContext('2d')?.drawImage(st.img, 0, 0, c.width, c.height);
+        blob = (await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.92))) ?? st.file;
+      }
+      out.push({ name: `photo-${i + 1}`, blob });
+    }
+    return out;
+  };
+
+  const order = () => {
     if (noneAvailable) return;
     if (!ready) {
       const next = t.slots.find((s) => !slots[s.id]);
@@ -537,39 +552,11 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
       }
       return;
     }
-    setOrdering(true);
-    try {
-      const blob = await new Promise<Blob | null>((res) => renderTo(EXPORT_LONG_SIDE).toBlob(res, 'image/jpeg', 0.92));
-      const message = orderMessage();
-      // Let the owner see how many orders each referral link started.
-      if (!coupon && referral && discount > 0) {
-        fetch('/api/referral-use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: referral.code }), keepalive: true }).catch(() => {});
-      }
-      const waUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
-      if (blob) {
-        const file = new File([blob], `${t.slug}-preview.jpg`, { type: 'image/jpeg' });
-        if (whatsapp && navigator.canShare?.({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], text: message });
-            return;
-          } catch (err) {
-            if ((err as DOMException)?.name === 'AbortError') return;
-          }
-        }
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = file.name;
-        a.click();
-        URL.revokeObjectURL(a.href);
-      }
-      if (whatsapp) window.open(waUrl, '_blank', 'noopener');
-      else alert('Ordering is not set up yet: add a WhatsApp number in the site admin.');
-    } finally {
-      setOrdering(false);
-    }
+    setCheckoutUsed(true);
+    setCheckoutOpen(true);
   };
 
-  const orderLabel = noneAvailable ? 'Currently unavailable' : ordering ? 'Preparing…' : ready ? 'Order on WhatsApp' : `Add ${t.slots.length - filled} more photo${t.slots.length - filled > 1 ? 's' : ''}`;
+  const orderLabel = noneAvailable ? 'Currently unavailable' : ready ? 'Order now' : `Add ${t.slots.length - filled} more photo${t.slots.length - filled > 1 ? 's' : ''}`;
   const customWall = isCustomWall(wall) ? wall : null;
   const wallLabel = customWall ? 'custom colour' : (WALLS.find((w) => w.id === wall) ?? WALLS[0]).label.toLowerCase();
 
@@ -950,12 +937,11 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
             <strong>{discount > 0 && <span className="pfc__was">{formatINR(subtotal)}</span>}{formatINR(price)}</strong>
             <span>{shipText}</span>
           </div>
-          <button type="button" className={`btn ${ready ? 'btn--whatsapp' : 'btn--primary'}`} disabled={ordering || noneAvailable} onClick={order}>
-            {ready && Icon.wa}
+          <button type="button" className="btn btn--primary" disabled={noneAvailable} onClick={order}>
             {orderLabel}
           </button>
           <p className="pfc__note">
-            Your photos stay on this device while you design. When you order, the preview is shared with us on WhatsApp; attach your original photos in the chat for full print quality.
+            Your photos stay on this device while you design. When you order, they're uploaded securely for printing (you can also order on WhatsApp) and deleted 30 days after delivery.
           </p>
         </div>
       </div>
@@ -966,13 +952,36 @@ export default function FrameCustomizer({ template: t, whatsapp, brandName, ship
         </Suspense>
       )}
 
+      {checkoutUsed && (
+        <Suspense fallback={null}>
+          <Checkout
+            open={checkoutOpen}
+            onClose={() => setCheckoutOpen(false)}
+            brandName={brandName}
+            whatsapp={whatsapp}
+            upiId={upiId}
+            summary={{
+              name: t.name,
+              size,
+              finishLabel: finish?.label ?? '',
+              subtotal,
+              discount,
+              dealLabel: deal ? (coupon ? `Coupon ${deal.code}` : deal.label) : '',
+              shippingFee: shipping.flat_fee,
+              freeAbove: shipping.free_above,
+            }}
+            request={checkoutRequest}
+            files={checkoutFiles}
+          />
+        </Suspense>
+      )}
+
       <div className="pfc__bar">
         <div>
           <strong>{discount > 0 && <span className="pfc__was">{formatINR(subtotal)}</span>}{formatINR(price)}</strong>
           <span>{size} · {finish?.label}</span>
         </div>
-        <button type="button" className={`btn ${ready ? 'btn--whatsapp' : 'btn--primary'}`} disabled={ordering || noneAvailable} onClick={order}>
-          {ready && Icon.wa}
+        <button type="button" className="btn btn--primary" disabled={noneAvailable} onClick={order}>
           {orderLabel}
         </button>
       </div>

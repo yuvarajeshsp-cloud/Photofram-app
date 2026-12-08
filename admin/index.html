@@ -30,6 +30,7 @@
         </div>
 
         <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button type="button" role="tab" class="admin-tabs__tab" id="tab-orders" aria-controls="panel-orders" aria-selected="false" data-tab="orders">Orders <span class="admin-tabs__badge" id="tab-badge-orders" hidden></span></button>
           <button type="button" role="tab" class="admin-tabs__tab" id="tab-shop" aria-controls="panel-shop" aria-selected="false" data-tab="shop">Shop &amp; brand</button>
           <button type="button" role="tab" class="admin-tabs__tab" id="tab-frames" aria-controls="panel-frames" aria-selected="false" data-tab="frames">Frames</button>
           <button type="button" role="tab" class="admin-tabs__tab" id="tab-offers" aria-controls="panel-offers" aria-selected="false" data-tab="offers">Offers &amp; referrals</button>
@@ -38,6 +39,19 @@
           <button type="button" role="tab" class="admin-tabs__tab" id="tab-faqs" aria-controls="panel-faqs" aria-selected="false" data-tab="faqs">FAQs</button>
         </nav>
 
+        <div class="admin-panel" role="tabpanel" id="panel-orders" aria-labelledby="tab-orders" hidden>
+        <section class="admin-card">
+          <h2>Orders</h2>
+          <p>Every order from the site, newest first. Open one to see the design and photos, move it through the steps, mark it paid and send the customer an update on WhatsApp.</p>
+          <div class="ord-filters" id="ord-filters" role="group" aria-label="Show orders"></div>
+          <form id="ord-search" class="ord-search" role="search">
+            <input type="search" name="q" placeholder="Search order number, name or phone" aria-label="Search orders" />
+            <button class="btn btn--ghost btn--sm" type="submit">Search</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="ord-refresh">Refresh</button>
+          </form>
+          <div id="ord-list" aria-live="polite"></div>
+        </section>
+        </div>
         <div class="admin-panel" role="tabpanel" id="panel-shop" aria-labelledby="tab-shop" hidden>
         <section class="admin-card">
           <h2>Brand &amp; shop details</h2>
@@ -47,6 +61,7 @@
             <label class="admin-field">Tagline <input name="tagline" /></label>
             <label class="admin-field">WhatsApp number (with country code) <input name="whatsapp" inputmode="numeric" placeholder="9198xxxxxxxx" /></label>
             <label class="admin-field">Phone shown on site <input name="phone_display" placeholder="+91 98xxx xxxxx" /></label>
+            <label class="admin-field">UPI ID for payments (optional) <input name="upi_id" placeholder="yourshop@okaxis" autocomplete="off" /><span class="muted" style="font-weight:400;font-size:0.82rem">Shown to customers after they order, with a “Pay with a UPI app” button.</span></label>
             <label class="admin-field">Instagram handle <input name="instagram" placeholder="yourbrand" /></label>
             <label class="admin-field">Facebook URL <input name="facebook_url" /></label>
             <div class="admin-field admin-field--wide">
@@ -267,6 +282,8 @@
         </div>
       </form>
     </dialog>
+
+    <dialog id="ord-dialog" class="admin-dialog ord-dialog" aria-labelledby="ord-title"></dialog>
 
     <script type="module" src="./main.ts"></script>
   </body>

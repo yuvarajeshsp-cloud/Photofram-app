@@ -4,11 +4,19 @@
 // It shares the D1 database and the photofram-media R2 bucket with the public
 // Worker, so saves are live on the site immediately.
 import { verifyAccess, type AccessEnv } from './access';
+import { cleanUpOrderFiles, ordersApi } from './orders';
 
 interface Env extends AccessEnv {
   DB: D1Database;
   MEDIA: R2Bucket;
+  /** Order photos and print files (private). */
+  ORDER_FILES: R2Bucket;
   ASSETS: Fetcher;
+  /** "d1" (default) or "supabase" — see src/lib/server/orders. */
+  ORDERS_BACKEND?: string;
+  ORDER_FILES_BACKEND?: string;
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
   /** Public site address, for the "View site" button. */
   PUBLIC_SITE_URL: string;
   /** Local development only (admin/.dev.vars): skip the Access check. */
@@ -62,6 +70,7 @@ const parse = (s: unknown) => {
 
 async function api(request: Request, env: Env, path: string, email: string): Promise<Response> {
   const method = request.method;
+  if (path === 'orders' || path.startsWith('orders/')) return ordersApi(request, env, path.split('/').slice(1), email);
   const [resource, id] = path.split('/');
   if (id !== undefined && !ID_RE.test(id)) throw new HttpError(404, 'Not found');
 
@@ -221,5 +230,15 @@ export default {
     headers.set('X-Robots-Tag', 'noindex');
     headers.set('X-Frame-Options', 'DENY');
     return new Response(res.body, { status: res.status, headers });
+  },
+
+  // Daily (wrangler.jsonc "triggers"): delete photos 30 days after delivery.
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(
+      cleanUpOrderFiles(env).then(
+        (n) => n && console.log(`[orders] deleted photos of ${n} closed orders`),
+        (err) => console.error('[orders] photo clean-up failed', err),
+      ),
+    );
   },
 } satisfies ExportedHandler<Env>;

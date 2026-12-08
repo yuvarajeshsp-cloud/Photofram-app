@@ -12,8 +12,10 @@ import { WALLS, WALL_STORAGE_KEY } from '../lib/templates';
 interface Props {
   title: string;
   description: string;
+  /** Private page (a customer's order): kept out of search engines, and its address (with the secret token) isn't sent to other sites. */
+  private?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, private: isPrivate = false } = Astro.props;
 
 // Brand colours come from admin (site.colors for the Classic look,
 // site.colorsBlush for the Blush look) and override the defaults in site.css.
@@ -42,6 +44,8 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title ? `${title} | ${site.name}` : site.name}</title>
     <meta name="description" content={description} />
+    {isPrivate && <meta name="robots" content="noindex, nofollow" />}
+    {isPrivate && <meta name="referrer" content="no-referrer" />}
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/png" href="/brand/favicon-64.png" />
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />

@@ -22,7 +22,9 @@
   ],
   "r2_buckets": [
     { "binding": "MEDIA", "bucket_name": "photofram-media" },
-    { "binding": "AR", "bucket_name": "photofram-ar" }
+    { "binding": "AR", "bucket_name": "photofram-ar" },
+    // Order photos + print files (private, never served publicly).
+    { "binding": "ORDER_FILES", "bucket_name": "framore-orders" }
   ],
   // Limits form posts (reviews, referral links, coupon checks) per visitor IP.
   "ratelimits": [
@@ -30,6 +32,10 @@
   ],
   "vars": {
     // Address of the admin Worker; /admin on the public site redirects there.
-    "ADMIN_URL": "https://admin.framore.workers.dev"
+    "ADMIN_URL": "https://admin.framore.workers.dev",
+    // Order storage: "d1"/"r2" today; "supabase" once SUPABASE_URL and the
+    // SUPABASE_SERVICE_ROLE_KEY secret are set (same on the admin Worker).
+    "ORDERS_BACKEND": "d1",
+    "ORDER_FILES_BACKEND": "r2"
   }
 }

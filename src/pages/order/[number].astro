@@ -1,0 +1,137 @@
+---
+// A customer's order: status steps, courier tracking, payment and a
+// printable receipt. Opened from the secret link the customer gets after
+// ordering (/order/FRM-1001?t=…); without the right token it is a 404.
+import Base from '../../layouts/Base.astro';
+import { site } from '../../config/site';
+import { content } from '../../lib/content';
+import { env } from 'cloudflare:workers';
+import { ORDER_STEPS, PAYMENT_LABEL, STATUS_LABEL, STATUS_TEXT, showPhone, upiLink, type OrderStatus } from '../../lib/orders';
+import { formatINR } from '../../lib/templates';
+import { orderStore, sameToken } from '../../lib/server/orders';
+
+const number = String(Astro.params.number ?? '');
+const token = Astro.url.searchParams.get('t') ?? '';
+const store = orderStore(env);
+const order = /^FRM-\d{1,9}$/.test(number) ? await store.byNumber(number) : null;
+if (!order || !sameToken(token, order.token)) return new Response(null, { status: 404 });
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+
+const events = await store.events(order.id, true);
+const item = order.data.items[0];
+const stepIndex = (ORDER_STEPS as readonly OrderStatus[]).indexOf(order.status);
+const side = stepIndex < 0;
+// Where a side status (on hold, cancelled, return) happened, for drawing the steps.
+const lastStep = side
+  ? Math.max(0, ...events.map((e) => (ORDER_STEPS as readonly string[]).indexOf(e.status)).filter((i) => i >= 0))
+  : stepIndex;
+const placed = new Date(order.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+const upiId = String((content.settings as { upi_id?: string }).upi_id ?? '').trim();
+const canPay = order.payment_status === 'unpaid' && order.status !== 'cancelled';
+const payLink = upiId ? upiLink(upiId, site.name, order.total, order.number) : '';
+const designUrl = item?.print && !order.files_deleted_at ? `/order/${order.number}/design?t=${encodeURIComponent(order.token)}` : '';
+const waHelp = site.whatsapp ? `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(`Hi ${site.name}, about my order ${order.number}:`)}` : '';
+const trackingHref = /^https?:\/\//i.test(order.tracking_url) ? order.tracking_url : '';
+---
+
+<Base title={`Order ${order.number}`} description={`Status of ${site.name} order ${order.number}.`} private>
+  <section class="container page-head">
+    <p class="otrack__eyebrow">Order {order.number} · placed {placed}</p>
+    <h1>{STATUS_LABEL[order.status]}</h1>
+    <p class="section__intro" style="margin-bottom:0">{STATUS_TEXT[order.status]}</p>
+  </section>
+
+  <section class="container otrack">
+    <div class="otrack__main">
+      {!side || order.status === 'on_hold' ? (
+        <ol class="osteps" aria-label="Order progress">
+          {ORDER_STEPS.map((s, i) => (
+            <li class={`osteps__step${i < lastStep || (!side && i === lastStep && s === 'delivered') ? ' is-done' : ''}${i === lastStep ? ' is-current' : ''}`} aria-current={i === lastStep ? 'step' : undefined}>
+              <span class="osteps__dot" aria-hidden="true"></span>
+              <span class="osteps__label">{STATUS_LABEL[s]}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p class={`otrack__flag otrack__flag--${order.status}`}>{STATUS_LABEL[order.status]}</p>
+      )}
+
+      {(order.courier || order.tracking_no) && (
+        <div class="otrack__card">
+          <h2>Delivery</h2>
+          <p>{order.courier}{order.tracking_no && <> · Tracking no. <strong>{order.tracking_no}</strong></>}</p>
+          {trackingHref && <a class="btn btn--ghost btn--sm" href={trackingHref} target="_blank" rel="noopener noreferrer">Track with the courier</a>}
+        </div>
+      )}
+
+      {canPay && (
+        <div class="otrack__card otrack__card--pay">
+          <h2>Payment</h2>
+          {upiId ? (
+            <>
+              <p>Pay <strong>{formatINR(order.total)}</strong> by UPI to <strong class="otrack__upi">{upiId}</strong>, with your order number {order.number} in the note. We start once it's received.</p>
+              <div class="btn-row">
+                <a class="btn btn--primary" href={payLink}>Pay {formatINR(order.total)} with a UPI app</a>
+              </div>
+              <p class="otrack__small">The button opens GPay, PhonePe, Paytm or your bank's app on a phone.</p>
+            </>
+          ) : (
+            <p>We'll send you payment details on WhatsApp when we confirm your order.</p>
+          )}
+        </div>
+      )}
+
+      <div class="otrack__card">
+        <h2>Updates</h2>
+        <ul class="otimeline">
+          {[...events].reverse().map((e) => (
+            <li>
+              <span class="otimeline__when">{when(e.at)}</span>
+              <span>{e.text || STATUS_LABEL[e.status as OrderStatus] || ''}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <aside class="otrack__side">
+      <div class="otrack__card otrack__receipt" data-receipt>
+        <h2>Receipt</h2>
+        {designUrl && <img class="otrack__design" src={designUrl} alt={`Your ${item.name} design`} loading="lazy" />}
+        {item && (
+          <>
+            <p class="otrack__item"><strong>{item.name}</strong><br />{item.size} · {item.finish_label}</p>
+            {item.texts.filter((t) => t.value).map((t) => <p class="otrack__small">{t.label}: {t.value}</p>)}
+          </>
+        )}
+        <dl class="otrack__sums">
+          <dt>Price</dt><dd>{formatINR(order.subtotal)}</dd>
+          {order.discount > 0 && <><dt>{order.data.deal?.label ?? 'Discount'}{order.deal_code && ` (${order.deal_code})`}</dt><dd>−{formatINR(order.discount)}</dd></>}
+          <dt>Shipping</dt><dd>{order.shipping ? formatINR(order.shipping) : 'Free'}</dd>
+          <dt class="otrack__total">Total</dt><dd class="otrack__total">{formatINR(order.total)}</dd>
+          <dt>Payment</dt><dd>{PAYMENT_LABEL[order.payment_status]}</dd>
+        </dl>
+        <h3>Deliver to</h3>
+        <p class="otrack__small">
+          {order.name}<br />
+          {order.address && <>{order.address}<br /></>}
+          {[order.city, order.state, order.pincode].filter(Boolean).join(', ')}{(order.city || order.pincode) && <br />}
+          {showPhone(order.phone)}
+        </p>
+        <p class="otrack__small otrack__print-only">{site.name} · Order {order.number} · {placed}</p>
+      </div>
+      <div class="btn-row otrack__actions">
+        <button type="button" class="btn btn--ghost" data-print>Print receipt</button>
+        {waHelp && <a class="btn btn--whatsapp" href={waHelp} target="_blank" rel="noopener">Questions? WhatsApp us</a>}
+      </div>
+      <p class="otrack__small">Keep this page's link: it's the only way to see your order here. {order.files_deleted_at ? 'Your photos have been deleted from our system.' : 'We delete your photos 30 days after delivery.'}</p>
+    </aside>
+  </section>
+</Base>
+
+<script>
+  document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+</script>

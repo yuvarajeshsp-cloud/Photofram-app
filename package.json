@@ -23,6 +23,7 @@
     "@astrojs/react": "^4.4.2",
     "@astrojs/sitemap": "^3.7.4",
     "@google/model-viewer": "4.4.0",
+    "@rajesh-hub/print": "*",
     "@rajesh-hub/tokens": "*",
     "@rajesh-hub/web-growth": "*",
     "@supabase/supabase-js": "^2.117.2",

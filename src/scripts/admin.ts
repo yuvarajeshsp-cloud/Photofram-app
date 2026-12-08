@@ -6,6 +6,7 @@ import localTemplates from '../data/templates.json';
 import localSettings from '../data/settings.json';
 import { slotPath, type FrameTemplate } from '../lib/templates';
 import { DEFAULT_CATEGORIES } from '../lib/categories';
+import { initOrders } from './admin-orders';
 
 async function api<T = unknown>(method: string, path: string, body?: unknown, contentType = 'application/json'): Promise<T> {
   const expired = new Error('Your sign-in has expired. Reload the page to sign in again.');
@@ -101,6 +102,7 @@ function fillSettingsForm() {
   f.tagline.value = settings.tagline ?? '';
   f.whatsapp.value = settings.whatsapp ?? '';
   f.phone_display.value = settings.phone_display ?? '';
+  f.upi_id.value = settings.upi_id ?? '';
   f.instagram.value = settings.instagram ?? '';
   f.facebook_url.value = settings.facebook_url ?? '';
   f.color_primary.value = settings.colors?.primary ?? '#b81d24';
@@ -148,6 +150,7 @@ sForm.addEventListener('submit', async (e) => {
       tagline: f.tagline.value.trim(),
       whatsapp: f.whatsapp.value.replace(/\D/g, ''),
       phone_display: f.phone_display.value.trim(),
+      upi_id: f.upi_id.value.trim().replace(/\s+/g, ''),
       instagram: f.instagram.value.trim().replace(/^@/, ''),
       facebook_url: f.facebook_url.value.trim(),
       logo,
@@ -1017,4 +1020,7 @@ tabs.forEach((t, i) => {
   });
 });
 window.addEventListener('hashchange', () => openTab(location.hash.slice(1)));
+
+// Orders tab (its own module): loads its list when the tab opens.
+initOrders({ api, say, fail, settings: () => settings, siteUrl: () => siteUrl });
 openTab(location.hash.slice(1));
