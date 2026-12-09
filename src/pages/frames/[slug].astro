@@ -9,6 +9,8 @@ import { formatINR, priceRange } from '../../lib/templates';
 const t = content.templates.find((x) => x.slug === Astro.params.slug);
 if (!t) return new Response(null, { status: 404 });
 const range = priceRange(t);
+import { env } from 'cloudflare:workers';
+import { emailReady } from '../../lib/server/email';
 ---
 
 <Base title={t.name} description={`${t.description} From ${formatINR(range.min)}. Add your photos, preview live and see it on your wall.`}>
@@ -21,7 +23,7 @@ const range = priceRange(t);
       </div>
       <p style="margin:0;font-weight:600">From {formatINR(range.min)}</p>
     </div>
-    <FrameCustomizer client:load template={t} whatsapp={site.whatsapp} brandName={site.name} shipping={site.shipping} upiId={String((content.settings as { upi_id?: string }).upi_id ?? "").trim()} unavailableFinishes={content.settings.unavailable_finishes ?? []} />
+    <FrameCustomizer client:load template={t} whatsapp={site.whatsapp} brandName={site.name} shipping={site.shipping} accounts={emailReady(env, import.meta.env.DEV)} upiId={String((content.settings as { upi_id?: string }).upi_id ?? "").trim()} unavailableFinishes={content.settings.unavailable_finishes ?? []} />
   </section>
   <section class="section section--tint">
     <div class="container prose">

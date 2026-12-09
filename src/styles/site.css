@@ -804,3 +804,50 @@ html:active-view-transition-type(slide-back)::view-transition-new(root) { animat
 .ord-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ord-timeline li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 8px; }
 @media (max-width: 480px) { .ord-timeline li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* ---------- My account (/account) ---------- */
+.acct { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding-bottom: 72px; }
+@media (min-width: 960px) { .acct--in { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; } }
+.acct__main, .acct__side { display: grid; gap: 18px; min-width: 0; }
+.acct__card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.acct__card h2 { font-size: 1.1rem; margin: 0 0 12px; }
+.acct__signin { max-width: 440px; }
+.acct__form { display: grid; gap: 12px; }
+.acct__form textarea { font: inherit; resize: vertical; }
+.acct__two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.acct__code { font-size: 1.4rem !important; letter-spacing: 0.3em; text-align: center; }
+.acct__msg { margin: 0; padding: 9px 12px; border-radius: 10px; font-size: 0.9rem; background: var(--status-red-soft); color: var(--status-red); }
+.acct__msg.is-ok { background: var(--status-green-soft); color: var(--status-green); }
+.acct__sent { margin: 0; font-size: 0.95rem; }
+.acct__row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.acct__link { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 0.9rem; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.acct__link:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+.acct__fine { font-size: 0.82rem; color: var(--ink-soft); margin: 14px 0 0; }
+.acct__who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 0; }
+.acct__orders { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.acct__order { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.acct__order:first-child { border-top: 0; padding-top: 0; }
+.acct__thumb { width: 76px; height: 96px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; overflow: hidden; color: var(--muted); font-weight: 600; text-decoration: none; }
+.acct__thumb img { width: 100%; height: 100%; object-fit: contain; }
+.acct__odesc { min-width: 0; display: grid; gap: 4px; }
+.acct__odesc p { margin: 0; }
+.acct__osub { font-size: 0.88rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct__obadges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.acct__ototal { margin-left: auto; }
+.acct__oactions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.acct__addrs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.acct__addr { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; font-size: 0.92rem; }
+.acct__addr p { margin: 0; }
+.acct__addrform { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.acct__reflink { margin: 0 0 6px; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); font-size: 0.9rem; overflow-wrap: anywhere; }
+.co__acct { margin: 0; font-size: 0.88rem; color: var(--ink-soft); }
+.co__acct a, .co__acct button { color: var(--accent); }
+.site-header__acct { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); background: #fff; }
+.site-header__acct:hover, .site-header__acct[aria-current='page'] { border-color: var(--accent); color: var(--accent); }
+.site-header__acct svg { width: 20px; height: 20px; }
+@media (max-width: 900px) {
+  .site-header__acct { margin-left: auto; }
+  .site-header__acct + .menu { margin-left: -16px; }
+}
+.acct__oactions .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px; white-space: nowrap; }
+@media (min-width: 560px) { .acct__oactions .btn { flex: 0 0 auto; } }

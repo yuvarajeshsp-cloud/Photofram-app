@@ -4,7 +4,8 @@
 // and original photos, one at a time, so the shop has everything to print.
 import { useEffect, useRef, useState } from 'react';
 import { formatINR } from '../../lib/templates';
-import { upiLink } from '../../lib/orders';
+import { showPhone, upiLink } from '../../lib/orders';
+import type { Me } from '../../lib/account';
 
 export interface CheckoutSummary {
   name: string;
@@ -29,6 +30,8 @@ interface Props {
   brandName: string;
   whatsapp: string;
   upiId: string;
+  /** Show the sign-in hint (email sign-in is set up). */
+  accounts?: boolean;
   summary: CheckoutSummary;
   request: () => CheckoutRequest;
   /** Print file and original photos, named as the order expects (print, photo-1 …). */
@@ -61,7 +64,7 @@ function loadDetails(): Details {
 
 const isPhone = () => typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-export default function Checkout({ open, onClose, brandName, whatsapp, upiId, summary, request, files }: Props) {
+export default function Checkout({ open, onClose, brandName, whatsapp, upiId, accounts = false, summary, request, files }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [details, setDetails] = useState<Details>(EMPTY);
@@ -69,8 +72,45 @@ export default function Checkout({ open, onClose, brandName, whatsapp, upiId, su
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const uploadsRef = useRef<{ number: string; token: string; files: { name: string; blob: Blob }[] } | null>(null);
+  // Signed-in customer (fills the form and offers saved addresses).
+  const [me, setMe] = useState<Me | null>(null);
+  const [addrChoice, setAddrChoice] = useState('new');
+  const prefilledRef = useRef(false);
 
   useEffect(() => setDetails(loadDetails()), []);
+
+  const fillAddress = (id: string, list = me?.addresses ?? []) => {
+    setAddrChoice(id);
+    const a = list.find((x) => x.id === id);
+    setDetails((d) => (a ? { ...d, address: a.address, city: a.city, state: a.state, pincode: a.pincode } : { ...d, address: '', city: '', state: '', pincode: '' }));
+  };
+
+  // Check the account each time the sheet opens, and when the customer comes
+  // back from signing in in another tab.
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const load = () =>
+      fetch('/api/account/me')
+        .then((r) => r.json())
+        .then(({ me: m }: { me: Me | null }) => {
+          if (!alive) return;
+          setMe(m);
+          if (m && !prefilledRef.current) {
+            prefilledRef.current = true;
+            setDetails((d) => ({ ...d, name: m.name || d.name, phone: m.phone ? showPhone(m.phone) : d.phone, email: m.email }));
+            if (m.default_address) fillAddress(m.default_address, m.addresses);
+          }
+          if (!m) prefilledRef.current = false;
+        })
+        .catch(() => {});
+    load();
+    window.addEventListener('focus', load);
+    return () => {
+      alive = false;
+      window.removeEventListener('focus', load);
+    };
+  }, [open]);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -182,14 +222,29 @@ export default function Checkout({ open, onClose, brandName, whatsapp, upiId, su
 
       {!done && (
         <form ref={formRef} className="co__form" onSubmit={(e) => { e.preventDefault(); place('checkout'); }} noValidate={false}>
+          {me ? (
+            <p className="co__acct">Signed in as <strong>{me.email}</strong>. This order will show in <a href="/account" target="_blank" rel="noopener">My account</a>.</p>
+          ) : !accounts ? null : (
+            <p className="co__acct">Have an account? <a href="/account" target="_blank" rel="noopener">Sign in</a> (opens a new tab, your design stays here) to use your saved details.</p>
+          )}
           <div className="co__grid">
             <label className="field">Full name <input name="name" value={details.name} onChange={set('name')} autoComplete="name" maxLength={60} minLength={2} required /></label>
             <label className="field">WhatsApp number <input name="phone" value={details.phone} onChange={set('phone')} autoComplete="tel" inputMode="tel" placeholder="98xxx xxxxx" pattern="[+0-9 ()-]{10,18}" required /></label>
+            {me && me.addresses.length > 0 && (
+              <label className="field co__wide">Deliver to
+                <select value={addrChoice} onChange={(e) => fillAddress(e.target.value)}>
+                  {me.addresses.map((a) => (
+                    <option key={a.id} value={a.id}>{a.label}: {a.address}, {a.city}</option>
+                  ))}
+                  <option value="new">A new address</option>
+                </select>
+              </label>
+            )}
             <label className="field co__wide">Address (house, street, area) <textarea name="address" value={details.address} onChange={set('address')} autoComplete="street-address" rows={2} maxLength={300} minLength={5} required /></label>
             <label className="field">City <input name="city" value={details.city} onChange={set('city')} autoComplete="address-level2" maxLength={60} required /></label>
             <label className="field">State <input name="state" value={details.state} onChange={set('state')} autoComplete="address-level1" maxLength={60} required /></label>
             <label className="field">Pincode <input name="pincode" value={details.pincode} onChange={set('pincode')} autoComplete="postal-code" inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} required /></label>
-            <label className="field">Email (optional) <input name="email" type="email" value={details.email} onChange={set('email')} autoComplete="email" maxLength={120} /></label>
+            <label className="field">{me ? 'Email' : 'Email (optional)'} <input name="email" type="email" value={me ? me.email : details.email} onChange={set('email')} autoComplete="email" maxLength={120} disabled={!!me} /></label>
             <label className="field co__wide">Note for us (optional) <textarea name="note" value={details.note} onChange={set('note')} rows={2} maxLength={500} placeholder="Gift message, delivery date, anything we should know" /></label>
             <label className="hp" aria-hidden="true">Website <input name="website" tabIndex={-1} autoComplete="off" /></label>
           </div>
@@ -244,6 +299,9 @@ export default function Checkout({ open, onClose, brandName, whatsapp, upiId, su
             </>
           )}
 
+          {accounts && !me && details.email && (
+            <p className="co__acct">Sign in to <a href="/account">My account</a> with {details.email} any time to see all your orders.</p>
+          )}
           <div className="co__track">
             <p>Follow your order any time:</p>
             <div className="btn-row">

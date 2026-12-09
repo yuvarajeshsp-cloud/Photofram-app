@@ -35,6 +35,8 @@ export interface OrderStore {
   create(order: NewOrder, firstEvent: NewEvent): Promise<Order>;
   get(id: string): Promise<Order | null>;
   byNumber(number: string): Promise<Order | null>;
+  /** A customer's orders (by the email on the order), newest first. */
+  byEmail(email: string, limit?: number): Promise<Order[]>;
   list(query: OrderListQuery): Promise<{ orders: Order[]; counts: Record<string, number> }>;
   /** Applies the changes and records the events in one go. */
   update(id: string, patch: OrderPatch, events: NewEvent[]): Promise<Order | null>;

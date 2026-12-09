@@ -16,6 +16,8 @@ interface Props {
   private?: boolean;
 }
 const { title, description, private: isPrivate = false } = Astro.props;
+// Customer accounts appear once an email provider is set (sign-in codes need email).
+const accountsOn = emailReady(env, import.meta.env.DEV);
 
 // Brand colours come from admin (site.colors for the Classic look,
 // site.colorsBlush for the Blush look) and override the defaults in site.css.
@@ -36,6 +38,8 @@ const nav = [
 ];
 const referralOn = !!referralRule(content.settings.referral as Partial<ReferralSettings>, '', '');
 const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, dado: w.dado })));
+import { env } from 'cloudflare:workers';
+import { emailReady } from '../lib/server/email';
 ---
 
 <html lang="en" data-look={site.defaultLook}>
@@ -151,12 +155,16 @@ const wallsJson = JSON.stringify(WALLS.map((w) => ({ id: w.id, color: w.color, d
           ))}
         </nav>
         <a class="btn btn--primary btn--sm site-header__cta" href="/frames">Create your frame</a>
+        {accountsOn && <a class="site-header__acct" href="/account" aria-label="My account" title="My account" aria-current={Astro.url.pathname === '/account' ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c1.3-3.6 4.2-5.4 7.5-5.4s6.2 1.8 7.5 5.4" /></svg>
+        </a>}
         <details class="menu">
           <summary aria-label="Menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </summary>
           <div class="menu__panel">
             {nav.map((item) => <a href={item.href}>{item.label}</a>)}
+            {accountsOn && <a href="/account">My account</a>}
             <a class="btn btn--primary" href="/frames">Create your frame</a>
             <LookSwitch />
           </div>

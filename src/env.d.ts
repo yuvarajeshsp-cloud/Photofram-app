@@ -15,6 +15,10 @@ declare module 'cloudflare:workers' {
     ORDER_FILES_BACKEND?: string;
     SUPABASE_URL?: string;
     SUPABASE_SERVICE_ROLE_KEY?: string;
+    /** Sign-in code email: "resend" or "brevo", with the EMAIL_API_KEY secret and EMAIL_FROM. */
+    EMAIL_PROVIDER?: string;
+    EMAIL_API_KEY?: string;
+    EMAIL_FROM?: string;
     ADMIN_URL?: string;
     FORM_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
     PUBLIC_META_PIXEL_ID?: string;

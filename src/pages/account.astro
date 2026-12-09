@@ -1,0 +1,416 @@
+---
+// My account. Signed out: sign in with an emailed one-time code (no
+// passwords). Signed in: order history (with Order again), basic details,
+// saved delivery addresses and the customer's refer-a-friend link.
+import Base from '../layouts/Base.astro';
+import { env } from 'cloudflare:workers';
+import { site } from '../config/site';
+import { content } from '../lib/content';
+import { toMe } from '../lib/account';
+import { PAYMENT_LABEL, STATUS_LABEL, showPhone, trackingPath, type OrderStatus } from '../lib/orders';
+import { referralRule, describeRule, type ReferralSettings } from '../lib/offers';
+import { formatINR } from '../lib/templates';
+import { SESSION_COOKIE, customerFromToken } from '../lib/server/accounts/auth';
+import { orderStore } from '../lib/server/orders';
+import { emailReady } from '../lib/server/email';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const customer = await customerFromToken(env, Astro.cookies.get(SESSION_COOKIE)?.value).catch(() => null);
+const nextRaw = Astro.url.searchParams.get('next') ?? '';
+const next = /^\/(?!\/)[\w\-/.?=&%]*$/.test(nextRaw) ? nextRaw : '';
+
+const me = customer ? toMe(customer) : null;
+const signInOn = emailReady(env, import.meta.env.DEV);
+const orders = customer ? await orderStore(env).byEmail(customer.email, 50) : [];
+const live = new Set(content.templates.map((t) => t.slug));
+
+const referralSettings = content.settings.referral as Partial<ReferralSettings>;
+const referralOn = !!referralRule(referralSettings, '', '');
+const friendGets = referralOn ? describeRule(referralRule(referralSettings, '', '')!) : '';
+const referral =
+  customer && referralOn && customer.phone
+    ? ((await (env.DB as any).prepare('SELECT code, uses FROM referrers WHERE phone = ?1').bind(customer.phone).first().catch(() => null)) as { code: string; uses: number } | null)
+    : null;
+const referralLink = referral ? `${site.url.replace(/\/$/, '')}/?ref=${referral.code}` : '';
+
+const TONE: Partial<Record<OrderStatus, string>> = { new: 'amber', on_hold: 'orange', returned: 'orange', cancelled: 'red', delivered: 'green', shipped: 'green' };
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const first = me?.name.split(' ')[0] ?? '';
+---
+
+<Base title="My account" description={`Your ${site.name} orders, details and saved addresses.`} private>
+  <section class="container page-head">
+    <h1>{me ? (first ? `Hello, ${first}` : 'My account') : 'My account'}</h1>
+    {me ? (
+      <p class="section__intro acct__who">
+        Signed in as <strong>{me.email}</strong>
+        <button type="button" class="btn btn--ghost btn--sm" data-logout>Sign out</button>
+      </p>
+    ) : (
+      <p class="section__intro">See your orders, save your addresses for quicker checkout and get your refer-a-friend link. No password: we email you a code.</p>
+    )}
+  </section>
+
+  {!me && !signInOn && (
+    <section class="container acct">
+      <div class="acct__card acct__signin">
+        <p>Signing in is coming soon. Until then, open your order from the link we gave you when you ordered, or message us on WhatsApp.</p>
+      </div>
+    </section>
+  )}
+
+  {!me && signInOn && (
+    <section class="container acct">
+      <div class="acct__card acct__signin">
+        <form data-step="email" class="acct__form">
+          <label class="field">Email address <input name="email" type="email" autocomplete="email" inputmode="email" maxlength="120" required /></label>
+          <p class="acct__msg" role="alert" hidden></p>
+          <button class="btn btn--primary" type="submit">Email me a code</button>
+        </form>
+        <form data-step="code" class="acct__form" hidden>
+          <p class="acct__sent">We sent a 6-digit code to <strong data-sent-to></strong>. It works for 10 minutes; check spam if you don't see it.</p>
+          <label class="field">Code <input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required class="acct__code" /></label>
+          <p class="acct__msg" role="alert" hidden></p>
+          <button class="btn btn--primary" type="submit">Sign in</button>
+          <div class="acct__row">
+            <button type="button" class="acct__link" data-resend disabled>Send a new code</button>
+            <button type="button" class="acct__link" data-change>Use a different email</button>
+          </div>
+        </form>
+        <p class="acct__fine">Use the email you gave when ordering to see those orders here. By signing in you agree to our <a href="/policies/privacy">privacy policy</a>.</p>
+      </div>
+    </section>
+  )}
+
+  {me && (
+    <section class="container acct acct--in" data-next={next}>
+      <div class="acct__main">
+        <div class="acct__card">
+          <h2>Your orders</h2>
+          {orders.length === 0 ? (
+            <p class="muted">No orders yet with {me.email}. Orders you place while signed in, or with this email, show here.</p>
+          ) : (
+            <ul class="acct__orders">
+              {orders.map((o) => {
+                const it = o.data.items[0];
+                const track = trackingPath(o);
+                const pic = it?.print && !o.files_deleted_at ? `/order/${o.number}/design?t=${encodeURIComponent(o.token)}` : '';
+                const again = it && live.has(it.template) ? `/frames/${it.template}?size=${encodeURIComponent(it.size)}&finish=${encodeURIComponent(it.finish)}` : '';
+                return (
+                  <li class="acct__order">
+                    <a href={track} class="acct__thumb" aria-hidden="true" tabindex="-1">
+                      {pic ? <img src={pic} alt="" loading="lazy" /> : <span>{o.number.slice(4)}</span>}
+                    </a>
+                    <div class="acct__odesc">
+                      <p class="acct__otitle"><strong>{o.number}</strong> · {day(o.created_at)}</p>
+                      <p class="acct__osub">{it ? `${it.name} · ${it.size} · ${it.finish_label}` : ''}</p>
+                      <p class="acct__obadges">
+                        <span class={`ord-badge ord-badge--${TONE[o.status] ?? 'neutral'}`}>{STATUS_LABEL[o.status]}</span>
+                        <span class={`ord-badge ord-badge--${o.payment_status === 'paid' ? 'green' : o.payment_status === 'unpaid' ? 'amber' : 'neutral'}`}>{PAYMENT_LABEL[o.payment_status]}</span>
+                        <strong class="acct__ototal">{formatINR(o.total)}</strong>
+                      </p>
+                      <div class="acct__oactions">
+                        <a class="btn btn--ghost btn--sm" href={track}>View order</a>
+                        {again && <a class="btn btn--ghost btn--sm" href={again}>Order again</a>}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div class="acct__side">
+        <div class="acct__card">
+          <h2>Your details</h2>
+          <form class="acct__form" data-details>
+            <label class="field">Full name <input name="name" value={me.name} autocomplete="name" maxlength="60" minlength="2" required /></label>
+            <label class="field">WhatsApp number <input name="phone" value={me.phone ? showPhone(me.phone) : ''} autocomplete="tel" inputmode="tel" placeholder="98xxx xxxxx" /></label>
+            <label class="field">Email <input value={me.email} disabled /></label>
+            <p class="acct__msg" role="status" hidden></p>
+            <button class="btn btn--primary" type="submit">Save details</button>
+          </form>
+        </div>
+
+        <div class="acct__card">
+          <h2>Saved addresses</h2>
+          <ul class="acct__addrs" data-addrs></ul>
+          <button type="button" class="btn btn--ghost btn--sm" data-add-addr>Add an address</button>
+          <form class="acct__form acct__addrform" data-addr-form hidden>
+            <label class="field">Label <input name="label" maxlength="30" placeholder="Home, Office, Mom's place" /></label>
+            <label class="field">Address (house, street, area) <textarea name="address" rows="2" maxlength="300" required></textarea></label>
+            <div class="acct__two">
+              <label class="field">City <input name="city" maxlength="60" required /></label>
+              <label class="field">State <input name="state" maxlength="60" required /></label>
+            </div>
+            <label class="field">Pincode <input name="pincode" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" required /></label>
+            <p class="acct__msg" role="alert" hidden></p>
+            <div class="acct__row">
+              <button class="btn btn--primary btn--sm" type="submit">Save address</button>
+              <button class="btn btn--ghost btn--sm" type="button" data-cancel-addr>Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        {referralOn && (
+          <div class="acct__card">
+            <h2>Refer a friend</h2>
+            <p class="muted">Your friend gets {friendGets} on their first frame.{referralSettings.reward_text && ` You get ${referralSettings.reward_text} once their order is paid.`}</p>
+            {referral ? (
+              <>
+                <p class="acct__reflink" data-ref-link>{referralLink}</p>
+                <p class="muted">Code <strong>{referral.code}</strong> · used {referral.uses} {referral.uses === 1 ? 'time' : 'times'}</p>
+                <div class="btn-row">
+                  <a class="btn btn--whatsapp btn--sm" href={`https://wa.me/?text=${encodeURIComponent(`Design your own photo frame at ${site.name}: ${referralLink}`)}`} target="_blank" rel="noopener">Share on WhatsApp</a>
+                  <button type="button" class="btn btn--ghost btn--sm" data-copy-ref={referralLink}>Copy link</button>
+                </div>
+              </>
+            ) : me.phone && me.name ? (
+              <>
+                <p class="acct__msg" role="alert" hidden></p>
+                <button type="button" class="btn btn--primary btn--sm" data-get-ref>Get my link</button>
+              </>
+            ) : (
+              <p class="muted">Add your name and WhatsApp number above to get your link.</p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
+  {me && <script type="application/json" id="acct-me" set:html={JSON.stringify({ addresses: me.addresses, default_address: me.default_address, name: me.name, phone: me.phone })} />}
+</Base>
+
+<script>
+  type Addr = { id: string; label: string; address: string; city: string; state: string; pincode: string };
+  const post = async (url: string, body: unknown, method = 'POST') => {
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+    return data;
+  };
+  const show = (el: Element | null, text: string, ok = false) => {
+    if (!(el instanceof HTMLElement)) return;
+    el.textContent = text;
+    el.hidden = !text;
+    el.classList.toggle('is-ok', ok);
+  };
+  const busy = (form: HTMLFormElement, on: boolean) => form.querySelectorAll('button').forEach((b) => (b.disabled = on));
+
+  // ----- sign in -----
+  const emailForm = document.querySelector<HTMLFormElement>('[data-step="email"]');
+  const codeForm = document.querySelector<HTMLFormElement>('[data-step="code"]');
+  if (emailForm && codeForm) {
+    let email = '';
+    let timer = 0;
+    const resend = codeForm.querySelector<HTMLButtonElement>('[data-resend]')!;
+    const countdown = (s: number) => {
+      clearInterval(timer);
+      resend.disabled = true;
+      const tick = () => {
+        resend.textContent = s > 0 ? `Send a new code (${s}s)` : 'Send a new code';
+        resend.disabled = s > 0;
+        if (s-- <= 0) clearInterval(timer);
+      };
+      tick();
+      timer = window.setInterval(tick, 1000);
+    };
+    const send = async (form: HTMLFormElement) => {
+      const res = await post('/api/account/code', { email });
+      codeForm.querySelector('[data-sent-to]')!.textContent = email;
+      emailForm.hidden = true;
+      codeForm.hidden = false;
+      const input = codeForm.querySelector<HTMLInputElement>('[name=code]')!;
+      if (res.dev_code) input.placeholder = `Test code: ${res.dev_code}`;
+      input.focus();
+      countdown(60);
+      show(form.querySelector('.acct__msg'), '');
+    };
+    emailForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      email = (emailForm.elements.namedItem('email') as HTMLInputElement).value.trim().toLowerCase();
+      busy(emailForm, true);
+      try {
+        await send(emailForm);
+      } catch (err) {
+        show(emailForm.querySelector('.acct__msg'), (err as Error).message);
+      } finally {
+        busy(emailForm, false);
+      }
+    });
+    resend.addEventListener('click', async () => {
+      try {
+        await send(codeForm);
+        show(codeForm.querySelector('.acct__msg'), 'We sent a new code.', true);
+      } catch (err) {
+        show(codeForm.querySelector('.acct__msg'), (err as Error).message);
+      }
+    });
+    codeForm.querySelector('[data-change]')!.addEventListener('click', () => {
+      codeForm.hidden = true;
+      emailForm.hidden = false;
+      (emailForm.elements.namedItem('email') as HTMLInputElement).focus();
+    });
+    codeForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = (codeForm.elements.namedItem('code') as HTMLInputElement).value.replace(/\D/g, '');
+      busy(codeForm, true);
+      try {
+        await post('/api/account/verify', { email, code });
+        const next = new URLSearchParams(location.search).get('next') || '';
+        location.replace(/^\/(?!\/)/.test(next) ? next : '/account');
+      } catch (err) {
+        show(codeForm.querySelector('.acct__msg'), (err as Error).message);
+        busy(codeForm, false);
+        countdown(0);
+      }
+    });
+  }
+
+  // ----- signed in -----
+  document.querySelector('[data-logout]')?.addEventListener('click', async () => {
+    await post('/api/account/logout', {}).catch(() => {});
+    location.replace('/account');
+  });
+
+  // Came here from checkout to sign in: go back once signed in.
+  const nextAfter = document.querySelector<HTMLElement>('.acct--in')?.dataset.next;
+  if (nextAfter) location.replace(nextAfter);
+
+  const details = document.querySelector<HTMLFormElement>('[data-details]');
+  details?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = details.elements as any;
+    busy(details, true);
+    try {
+      await post('/api/account/me', { name: f.name.value, phone: f.phone.value }, 'PATCH');
+      show(details.querySelector('.acct__msg'), 'Saved.', true);
+    } catch (err) {
+      show(details.querySelector('.acct__msg'), (err as Error).message);
+    } finally {
+      busy(details, false);
+    }
+  });
+
+  const meEl = document.getElementById('acct-me');
+  if (meEl) {
+    const state = JSON.parse(meEl.textContent || '{}') as { addresses: Addr[]; default_address: string };
+    const list = document.querySelector<HTMLUListElement>('[data-addrs]')!;
+    const form = document.querySelector<HTMLFormElement>('[data-addr-form]')!;
+    const addBtn = document.querySelector<HTMLButtonElement>('[data-add-addr]')!;
+    let editing: string | null = null;
+
+    const save = async (addresses: Addr[], def = state.default_address) => {
+      const res = await post('/api/account/addresses', { addresses, default_address: def }, 'PUT');
+      state.addresses = res.me.addresses;
+      state.default_address = res.me.default_address;
+      render();
+    };
+    const render = () => {
+      list.innerHTML = '';
+      if (!state.addresses.length) {
+        const li = document.createElement('li');
+        li.className = 'muted';
+        li.textContent = 'No saved addresses yet. Addresses you order to are saved here automatically.';
+        list.append(li);
+      }
+      for (const a of state.addresses) {
+        const li = document.createElement('li');
+        li.className = 'acct__addr';
+        const text = document.createElement('div');
+        const head = document.createElement('p');
+        const strong = document.createElement('strong');
+        strong.textContent = a.label;
+        head.append(strong);
+        if (a.id === state.default_address) {
+          const tag = document.createElement('span');
+          tag.className = 'ord-badge ord-badge--green';
+          tag.textContent = 'Default';
+          head.append(' ', tag);
+        }
+        const body = document.createElement('p');
+        body.textContent = `${a.address}, ${a.city}, ${a.state} ${a.pincode}`;
+        text.append(head, body);
+        const actions = document.createElement('div');
+        actions.className = 'acct__row';
+        const mk = (label: string, fn: () => void) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'acct__link';
+          b.textContent = label;
+          b.addEventListener('click', fn);
+          actions.append(b);
+        };
+        mk('Edit', () => open(a));
+        if (a.id !== state.default_address) mk('Make default', () => save(state.addresses, a.id).catch((err) => alert(err.message)));
+        mk('Delete', () => {
+          if (confirm(`Delete the address "${a.label}"?`)) save(state.addresses.filter((x) => x.id !== a.id)).catch((err) => alert(err.message));
+        });
+        li.append(text, actions);
+        list.append(li);
+      }
+      addBtn.hidden = state.addresses.length >= 5 || !form.hidden;
+    };
+    const open = (a?: Addr) => {
+      editing = a?.id ?? null;
+      const f = form.elements as any;
+      f.label.value = a?.label ?? (state.addresses.length ? '' : 'Home');
+      f.address.value = a?.address ?? '';
+      f.city.value = a?.city ?? '';
+      f.state.value = a?.state ?? '';
+      f.pincode.value = a?.pincode ?? '';
+      show(form.querySelector('.acct__msg'), '');
+      form.hidden = false;
+      addBtn.hidden = true;
+      f.address.focus();
+    };
+    const close = () => {
+      form.hidden = true;
+      render();
+    };
+    addBtn.addEventListener('click', () => open());
+    form.querySelector('[data-cancel-addr]')!.addEventListener('click', close);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = form.elements as any;
+      const a: Addr = { id: editing ?? '', label: f.label.value, address: f.address.value, city: f.city.value, state: f.state.value, pincode: f.pincode.value };
+      const next = editing ? state.addresses.map((x) => (x.id === editing ? a : x)) : [...state.addresses, a];
+      busy(form, true);
+      try {
+        await save(next);
+        close();
+      } catch (err) {
+        show(form.querySelector('.acct__msg'), (err as Error).message);
+      } finally {
+        busy(form, false);
+      }
+    });
+    render();
+
+    document.querySelector('[data-get-ref]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      b.disabled = true;
+      try {
+        const me = JSON.parse(meEl.textContent || '{}');
+        await post('/api/referrals', { name: me.name, phone: me.phone });
+        location.reload();
+      } catch (err) {
+        show(b.previousElementSibling, (err as Error).message);
+        b.disabled = false;
+      }
+    });
+  }
+
+  document.querySelector<HTMLButtonElement>('[data-copy-ref]')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try {
+      await navigator.clipboard.writeText(b.dataset.copyRef!);
+      b.textContent = 'Copied';
+    } catch {
+      b.textContent = 'Copy failed';
+    }
+  });
+</script>

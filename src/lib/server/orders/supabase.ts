@@ -53,6 +53,12 @@ export function supabaseOrders(env: OrdersEnv): OrderStore {
 
     byNumber: async (number) => toOrder(check(await db().from('orders').select('*').eq('number', number).maybeSingle())),
 
+    async byEmail(email: string, limit = 100) {
+      if (!email) return [];
+      const rows = check(await db().from('orders').select('*').eq('email', email).order('created_at', { ascending: false }).limit(limit)) as Record<string, unknown>[];
+      return rows.map((r) => toOrder(r)!);
+    },
+
     async list({ status = 'active', q = '', limit = 200 }: OrderListQuery) {
       let query = db().from('orders').select('*').order('created_at', { ascending: false }).limit(Math.min(500, Math.max(1, limit)));
       if (status === 'active') query = query.not('status', 'in', `(${CLOSED_STATUSES.join(',')})`);

@@ -75,6 +75,12 @@ export function d1Orders(binding: unknown): OrderStore {
 
     byNumber: (number) => db.prepare('SELECT * FROM orders WHERE number = ?1').bind(number).first().then(toOrder),
 
+    async byEmail(email: string, limit = 100) {
+      if (!email) return [];
+      const r = await db.prepare('SELECT * FROM orders WHERE email = ?1 ORDER BY created_at DESC LIMIT ?2').bind(email, limit).all();
+      return r.results.map((row) => toOrder(row)!);
+    },
+
     async list({ status = 'active', q = '', limit = 200 }: OrderListQuery) {
       const where: string[] = [];
       const args: unknown[] = [];

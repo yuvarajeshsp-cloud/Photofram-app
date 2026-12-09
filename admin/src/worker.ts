@@ -5,6 +5,7 @@
 // Worker, so saves are live on the site immediately.
 import { verifyAccess, type AccessEnv } from './access';
 import { cleanUpOrderFiles, ordersApi } from './orders';
+import { accountStore } from '../../src/lib/server/accounts/store';
 
 interface Env extends AccessEnv {
   DB: D1Database;
@@ -240,5 +241,7 @@ export default {
         (err) => console.error('[orders] photo clean-up failed', err),
       ),
     );
+    // Expired customer sign-in sessions and codes.
+    ctx.waitUntil(accountStore(env).deleteExpired(new Date().toISOString()).catch((err) => console.error('[accounts] clean-up failed', err)));
   },
 } satisfies ExportedHandler<Env>;
